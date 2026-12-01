@@ -185,7 +185,7 @@ Built with ❤️ by **TEAMAPEX** for **wHACKiest 2026**.
 <!-- BROWNIE:AUTO-SUMMARY:START -->
 ### Personalized Project Summary (Auto-Generated)
 
-ShikshaEdge is an edtech mobile application developed by TEAMAPEX using Flutter and Dart for cross-platform frontend delivery. It relies on a Python backend backed by a PostgreSQL database to manage educational data, user workflows, and system operations.
+ShikshaEdge is an edtech mobile application built with Flutter and Dart, powered by a Python and PostgreSQL backend. Developed by TEAMAPEX, the platform delivers scalable and accessible digital learning experiences.
 
 - **Repository Category**: `edtech_mobile`
 - **Detected Stack**: Flutter / Dart, Python, PostgreSQL / SQL
@@ -206,6 +206,8 @@ ShikshaEdge is an edtech mobile application developed by TEAMAPEX using Flutter 
 <!-- BROWNIE:RECENT-CHANGES:START -->
 ### Recent wHACKiest Categorized Changes
 
+- `bba8c0f` **`polish`**: Adjust spacing in classroom code dialog
+- `b3dd402` **`scribble`**: update personalized README [skip ci]
 - `fe1ea10` **`whack`**: add username auth, private storage, and security patch
 - `4477b26` **`scribble`**: update personalized README [skip ci]
 - `132c14a` **`whack`**: add optional audio, phone registration, and approval
@@ -214,6 +216,4 @@ ShikshaEdge is an edtech mobile application developed by TEAMAPEX using Flutter 
 - `b2b02ca` feat(brownie): add demo classrooms, audio pipeline, and Brownie tools
 - `31fbabf` ShikshaEdge 2.1: mandatory classroom enrollment, trilingual adaptive quizzes, v1.1.0 bundles, and sync metrics
 - `3b0d5cd` feat(diagnostics): add live on-device sync diagnostics viewer and timestamped logging
-- `e042de4` fix(sync): pre-sync offline student profiles before quiz attempts, normalize difficulty, and add PostgREST diagnostics
-- `55f2dcc` fix(android): add INTERNET and ACCESS_NETWORK_STATE permissions and sanitize sync errors
 <!-- BROWNIE:RECENT-CHANGES:END -->
