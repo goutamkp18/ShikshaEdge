@@ -1,0 +1,13 @@
+.dart_tool/
+.packages
+build/
+.env
+.env.json
+*.iml
+.idea/
+.vscode/
+.DS_Store
+android/.gradle/
+android/local.properties
+android/app/debug/
+android/app/release/
