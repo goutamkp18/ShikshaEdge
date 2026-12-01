@@ -59,6 +59,7 @@ class StudentRepository {
 
   Future<Student> createStudent({
     String? id,
+    String? username,
     required String name,
     required String classId,
     required String preferredLanguage,
@@ -78,6 +79,7 @@ class StudentRepository {
     final now = DateTime.now();
     final student = Student(
       id: id ?? _uuid.v4(),
+      username: username?.trim().isNotEmpty == true ? username!.trim() : null,
       name: name.trim(),
       classId: classId,
       preferredLanguage: preferredLanguage,

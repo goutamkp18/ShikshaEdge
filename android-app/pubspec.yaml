@@ -1,7 +1,7 @@
 name: shikshaedge
 description: "ShikshaEdge - Low-Bandwidth Adaptive Learning for Rural Schools"
 publish_to: 'none'
-version: 1.2.0+5
+version: 1.2.0+7
 
 environment:
   sdk: ^3.5.0

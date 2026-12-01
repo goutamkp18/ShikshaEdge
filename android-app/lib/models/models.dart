@@ -2,11 +2,12 @@
 
 class Student {
   final String id;
+  final String? username;
   final String name;
   final String classId;
   final String preferredLanguage; // 'en', 'kn', 'hi'
   final String avatarId;
-  final String? phoneNumber;
+  final String? phoneNumber; // Contact info only (siblings may share)
   final String? schoolName;
   final String? schoolAddress;
   final String? district;
@@ -21,6 +22,7 @@ class Student {
 
   Student({
     required this.id,
+    this.username,
     required this.name,
     required this.classId,
     required this.preferredLanguage,
@@ -46,6 +48,7 @@ class Student {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'username': username,
       'name': name,
       'class_id': classId,
       'preferred_language': preferredLanguage,
@@ -68,6 +71,7 @@ class Student {
   factory Student.fromMap(Map<String, dynamic> map) {
     return Student(
       id: map['id'] as String,
+      username: map['username'] as String?,
       name: map['name'] as String,
       classId: map['class_id'] as String,
       preferredLanguage: map['preferred_language'] as String,
@@ -90,6 +94,7 @@ class Student {
   }
 
   Student copyWith({
+    String? username,
     String? name,
     String? classId,
     String? preferredLanguage,
@@ -109,6 +114,7 @@ class Student {
   }) {
     return Student(
       id: id,
+      username: username ?? this.username,
       name: name ?? this.name,
       classId: classId ?? this.classId,
       preferredLanguage: preferredLanguage ?? this.preferredLanguage,

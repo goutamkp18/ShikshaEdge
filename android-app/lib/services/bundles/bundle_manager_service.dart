@@ -410,6 +410,36 @@ class BundleManagerService {
     }
   }
 
+  Future<http.Request> _buildPrivateStorageDownloadRequest({
+    required SupabaseClient client,
+    required String supabaseUrl,
+    required String anonKey,
+    required String storagePath,
+  }) async {
+    final accessToken = client.auth.currentSession?.accessToken;
+    if (accessToken == null || accessToken.isEmpty) {
+      throw Exception('Authenticated session required for private storage download.');
+    }
+
+    try {
+      final signedUrl = await client.storage
+          .from('curriculum-bundles')
+          .createSignedUrl(storagePath, 300)
+          .timeout(const Duration(seconds: 15));
+      if (signedUrl.isNotEmpty) {
+        return http.Request('GET', Uri.parse(signedUrl));
+      }
+    } catch (e) {
+      debugPrint('[BundleManager] createSignedUrl fallback to authenticated endpoint: $e');
+    }
+
+    final authUrl = '$supabaseUrl/storage/v1/object/authenticated/curriculum-bundles/$storagePath';
+    final request = http.Request('GET', Uri.parse(authUrl));
+    request.headers['apikey'] = anonKey;
+    request.headers['Authorization'] = 'Bearer $accessToken';
+    return request;
+  }
+
   /// Downloads, validates SHA-256, extracts, verifies checksums, and imports bundle atomically.
   Future<InstalledBundleInfo> downloadAndInstallBundle(
     BundleCatalogItem item, {
@@ -453,17 +483,17 @@ class BundleManagerService {
       tmpZipFile = File(p.join(tmpRoot.path, '${item.classId}_${item.version}.zip'));
       if (await tmpZipFile.exists()) await tmpZipFile.delete();
 
-      // 1. Stream download with real byte progress, speed (KB/s), and 45s timeout
+      // 1. Stream download from private storage with real byte progress, speed (KB/s), and timeout
       final dlSw = Stopwatch()..start();
       onProgress?.call(BundleInstallStage.downloading, 0.05, 'Downloading ${item.classId.toUpperCase()}...');
-      final downloadUrl = '$url/storage/v1/object/curriculum-bundles/${item.storagePath}';
 
       httpClient = http.Client();
-      final request = http.Request('GET', Uri.parse(downloadUrl));
-      request.headers['apikey'] = anonKey;
-      if (accessToken != null) {
-        request.headers['Authorization'] = 'Bearer $accessToken';
-      }
+      final request = await _buildPrivateStorageDownloadRequest(
+        client: client,
+        supabaseUrl: url,
+        anonKey: anonKey,
+        storagePath: item.storagePath,
+      );
 
       final streamedResp = await httpClient.send(request).timeout(
         const Duration(seconds: 20),
@@ -963,15 +993,15 @@ class BundleManagerService {
       tmpZip = File(p.join(tmpRoot.path, '${item.classId}_audio_${item.version}.zip'));
       if (await tmpZip.exists()) await tmpZip.delete();
 
-      final downloadUrl = '$url/storage/v1/object/curriculum-bundles/${item.storagePath}';
       httpClient = http.Client();
       _audioHttpClients[item.classId] = httpClient;
 
-      final request = http.Request('GET', Uri.parse(downloadUrl));
-      request.headers['apikey'] = anonKey;
-      if (accessToken != null) {
-        request.headers['Authorization'] = 'Bearer $accessToken';
-      }
+      final request = await _buildPrivateStorageDownloadRequest(
+        client: client,
+        supabaseUrl: url,
+        anonKey: anonKey,
+        storagePath: item.storagePath,
+      );
 
       final streamedResponse = await httpClient.send(request).timeout(
         const Duration(seconds: 45),

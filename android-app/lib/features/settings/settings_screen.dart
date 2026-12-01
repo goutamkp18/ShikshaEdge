@@ -269,7 +269,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${student.classId.toUpperCase().replaceAll('_', ' ')} • ${student.phoneNumber ?? 'No phone'}',
+                                '${student.username != null && student.username!.isNotEmpty ? '@${student.username} • ' : ''}${student.classId.toUpperCase().replaceAll('_', ' ')} • ${student.phoneNumber ?? 'No phone'}',
                                 style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
                               ),
                               const SizedBox(height: 2),

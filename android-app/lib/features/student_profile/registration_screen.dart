@@ -16,6 +16,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _schoolNameController = TextEditingController();
@@ -50,13 +51,15 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   ];
 
   bool get _areRequiredFieldsFilled {
-    final phoneOk = ClassroomService.normalizeIndianPhone(_phoneController.text) != null;
+    final usernameOk = ClassroomService.isValidUsername(_usernameController.text);
     final passOk = _passwordController.text.length >= 6;
     if (_isSignInMode) {
-      return phoneOk && passOk;
+      return usernameOk && passOk;
     }
+    final phoneOk = ClassroomService.normalizeIndianPhone(_phoneController.text) != null;
     return _nameController.text.trim().isNotEmpty &&
         phoneOk &&
+        usernameOk &&
         passOk &&
         _confirmPasswordController.text == _passwordController.text &&
         _schoolNameController.text.trim().isNotEmpty &&
@@ -107,15 +110,16 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     try {
       final classroomService = ref.read(classroomServiceProvider);
       if (_isSignInMode) {
-        await classroomService.signInStudentWithPhone(
-          phoneNumber: _phoneController.text,
+        await classroomService.signInStudentWithUsername(
+          username: _usernameController.text,
           password: _passwordController.text,
         );
       } else {
-        final result = await classroomService.registerStudentWithPhone(
+        await classroomService.registerStudentWithUsername(
+          username: _usernameController.text,
+          password: _passwordController.text,
           fullName: _nameController.text,
           phoneNumber: _phoneController.text,
-          password: _passwordController.text,
           schoolName: _schoolNameController.text,
           schoolAddress: _schoolAddressController.text,
           district: _districtController.text,
@@ -124,15 +128,6 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
           preferredLanguage: _selectedLanguage,
           avatarId: _selectedAvatar,
         );
-
-        if (result.requiresOtpVerification) {
-          if (!mounted) return;
-          final verified = await _showOtpDialog(result.normalizedPhone);
-          if (!verified) {
-            if (mounted) setState(() => _isLoading = false);
-            return;
-          }
-        }
       }
 
       ref.read(localeProvider.notifier).setLocale(_selectedLanguage);
@@ -151,96 +146,11 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     }
   }
 
-  Future<bool> _showOtpDialog(String normalizedPhone) async {
-    final otpController = TextEditingController();
-    String? otpError;
-    bool verifying = false;
-
-    final verified = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Verify Phone Number'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Enter the verification code sent to $normalizedPhone.',
-                style: const TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: otpController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  hintText: '6-digit OTP',
-                  errorText: otpError,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: verifying ? null : () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(minimumSize: const Size(0, 42)),
-              onPressed: verifying
-                  ? null
-                  : () async {
-                      if (otpController.text.trim().length < 4) {
-                        setDialogState(() => otpError = 'Enter the OTP code');
-                        return;
-                      }
-                      setDialogState(() {
-                        verifying = true;
-                        otpError = null;
-                      });
-                      try {
-                        await ref.read(classroomServiceProvider).verifyPhoneOtpAndCreateProfile(
-                              normalizedPhone: normalizedPhone,
-                              otpCode: otpController.text,
-                              fullName: _nameController.text,
-                              schoolName: _schoolNameController.text,
-                              schoolAddress: _schoolAddressController.text,
-                              district: _districtController.text,
-                              state: _stateController.text,
-                              classId: _selectedClassId!,
-                              preferredLanguage: _selectedLanguage,
-                              avatarId: _selectedAvatar,
-                            );
-                        if (ctx.mounted) Navigator.pop(ctx, true);
-                      } catch (e) {
-                        setDialogState(() {
-                          verifying = false;
-                          otpError = e.toString().replaceFirst('Exception: ', '');
-                        });
-                      }
-                    },
-              child: verifying
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                    )
-                  : const Text('Verify'),
-            ),
-          ],
-        ),
-      ),
-    );
-    otpController.dispose();
-    return verified == true;
-  }
-
   @override
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _usernameController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     _schoolNameController.dispose();
@@ -266,7 +176,6 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Mode Toggle Banner
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -283,8 +192,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                       Expanded(
                         child: Text(
                           _isSignInMode
-                              ? 'Sign in with your registered phone number and password.'
-                              : 'Create your student account. After login, enter your teacher\'s classroom code on the dashboard to request access.',
+                              ? 'Sign in with your unique username and password.'
+                              : 'Create your student account with a unique username. After login, enter your teacher\'s classroom code on the dashboard.',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -325,7 +234,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 const SizedBox(height: 20),
 
                 const Text(
-                  'Personal Information',
+                  'Personal & Account Information',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
@@ -335,7 +244,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 const SizedBox(height: 12),
 
                 if (!_isSignInMode) ...[
-                  const Text('Full Name *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const Text('Full Name *',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: _nameController,
@@ -352,30 +262,60 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                     },
                   ),
                   const SizedBox(height: 14),
+
+                  const Text('Phone Number (Contact Info) *',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Used for school contact only (siblings may share a parent\'s number).',
+                    style: TextStyle(fontSize: 11, color: AppColors.secondaryText),
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: _inputDecoration(
+                      hint: '10-digit parent/student contact number',
+                      icon: Icons.phone_android_rounded,
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return 'Phone number is required';
+                      }
+                      if (ClassroomService.normalizeIndianPhone(val) == null) {
+                        return 'Enter a valid 10-digit Indian phone number';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
                 ],
 
-                const Text('Phone Number *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                const Text('Unique Username *',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                 const SizedBox(height: 6),
                 TextFormField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
+                  controller: _usernameController,
+                  autocorrect: false,
+                  enableSuggestions: false,
                   decoration: _inputDecoration(
-                    hint: '10-digit mobile number (+91)',
-                    icon: Icons.phone_android_rounded,
+                    hint: 'e.g. ananya_5a',
+                    icon: Icons.alternate_email_rounded,
                   ),
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) {
-                      return 'Phone number is required';
+                      return 'Username is required';
                     }
-                    if (ClassroomService.normalizeIndianPhone(val) == null) {
-                      return 'Enter a valid 10-digit Indian mobile number';
+                    if (!ClassroomService.isValidUsername(val)) {
+                      return '3–30 chars: letters, numbers, _ or .';
                     }
                     return null;
                   },
                 ),
                 const SizedBox(height: 14),
 
-                const Text('Password *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                const Text('Password *',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _passwordController,
@@ -401,7 +341,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 const SizedBox(height: 14),
 
                 if (!_isSignInMode) ...[
-                  const Text('Confirm Password *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const Text('Confirm Password *',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: _confirmPasswordController,
@@ -410,7 +351,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                       hint: 'Re-enter your password',
                       icon: Icons.lock_reset_rounded,
                       suffixIcon: IconButton(
-                        icon: Icon(_obscureConfirmPassword ? Icons.visibility_off : Icons.visibility),
+                        icon: Icon(
+                            _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility),
                         onPressed: () =>
                             setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
                       ),
@@ -437,7 +379,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  const Text('School Name *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const Text('School Name *',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: _schoolNameController,

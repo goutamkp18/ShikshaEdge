@@ -139,7 +139,10 @@ Student _makeStudent({String? classroomId, String? classroomCode, String? classr
 }
 
 void main() {
-  test('Indian phone number normalization validates and formats +91', () {
+  test('Username and Indian contact phone validation rules work as expected', () {
+    expect(ClassroomService.isValidUsername('ananya_5a'), isTrue);
+    expect(ClassroomService.isValidUsername('ab'), isFalse);
+    expect(ClassroomService.isValidUsername('bad user!'), isFalse);
     expect(ClassroomService.normalizeIndianPhone('9876543210'), equals('+919876543210'));
     expect(ClassroomService.normalizeIndianPhone('+91 98765-43210'), equals('+919876543210'));
     expect(ClassroomService.normalizeIndianPhone('09876543210'), equals('+919876543210'));
@@ -147,7 +150,7 @@ void main() {
     expect(ClassroomService.normalizeIndianPhone('5123456789'), isNull);
   });
 
-  testWidgets('Student Registration has no classroom code, supports Grades 3-7 only, and validates fields',
+  testWidgets('Student Registration has username, contact phone, no classroom code, and Grades 3-7 only',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -158,7 +161,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Student Registration'), findsOneWidget);
-    expect(find.text('Personal Information'), findsOneWidget);
+    expect(find.text('Personal & Account Information'), findsOneWidget);
+    expect(find.text('Unique Username *'), findsOneWidget);
+    expect(find.text('Phone Number (Contact Info) *'), findsOneWidget);
     expect(find.text('School Information'), findsOneWidget);
     expect(find.text('Classroom Code *'), findsNothing);
     expect(find.text('Grade 3'), findsOneWidget);

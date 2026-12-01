@@ -627,7 +627,11 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
 
   Widget _buildExplainableAiCard() {
     final bkt = _lastBktResult!;
-    final reason = _quizLang == 'kn' ? bkt.explainableReasonKn : bkt.explainableReason;
+    final reason = _quizLang == 'kn'
+        ? bkt.explainableReasonKn
+        : (_quizLang == 'hi'
+            ? 'आपके उत्तर के आधार पर आपकी दक्षता का अनुमान अपडेट किया गया है।'
+            : bkt.explainableReason);
 
     return Container(
       padding: const EdgeInsets.all(16),

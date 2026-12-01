@@ -21,7 +21,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onConfigure: _onConfigure,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
@@ -110,6 +110,9 @@ class DatabaseHelper {
         )
       ''');
     }
+    if (oldVersion < 6) {
+      await db.execute('ALTER TABLE students ADD COLUMN username TEXT');
+    }
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -122,6 +125,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE students (
         id TEXT PRIMARY KEY,
+        username TEXT,
         name TEXT NOT NULL,
         class_id TEXT NOT NULL,
         preferred_language TEXT NOT NULL,

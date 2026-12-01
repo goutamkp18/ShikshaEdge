@@ -10,7 +10,13 @@
 --     and curriculum-bundles Storage objects for approved students only.
 -- ==============================================================================
 
--- 1. Extend public.student_profiles safely
+-- 1. Enable pgcrypto for server-side bcrypt password hashing
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- 2. Extend public.student_profiles safely (phone_number is contact info only; siblings may share)
+ALTER TABLE public.student_profiles
+  ADD COLUMN IF NOT EXISTS username TEXT;
+
 ALTER TABLE public.student_profiles
   ADD COLUMN IF NOT EXISTS phone_number TEXT;
 
@@ -29,9 +35,25 @@ ALTER TABLE public.student_profiles
 ALTER TABLE public.student_profiles
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
-CREATE UNIQUE INDEX IF NOT EXISTS uq_student_profiles_phone_number
-  ON public.student_profiles (phone_number)
-  WHERE phone_number IS NOT NULL AND phone_number <> '';
+DROP INDEX IF EXISTS public.uq_student_profiles_phone_number;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_student_profiles_username_lower
+  ON public.student_profiles (lower(username))
+  WHERE username IS NOT NULL AND username <> '';
+
+-- 2b. Private server-side credential store (never readable by anon, students, or teachers)
+CREATE TABLE IF NOT EXISTS public.student_credentials (
+  student_id UUID PRIMARY KEY REFERENCES public.student_profiles(id) ON DELETE CASCADE,
+  username_lower TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  owner_id UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+REVOKE ALL ON TABLE public.student_credentials FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.student_credentials TO service_role;
+ALTER TABLE public.student_credentials ENABLE ROW LEVEL SECURITY;
 
 -- 2. Create public.classroom_join_requests
 CREATE TABLE IF NOT EXISTS public.classroom_join_requests (
@@ -140,9 +162,11 @@ $$;
 REVOKE ALL ON FUNCTION public.is_approved_student_for_class(UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_approved_student_for_class(UUID, TEXT) TO authenticated, service_role;
 
--- 5. RPC: register_student_profile (creates student profile WITHOUT classroom membership)
-CREATE OR REPLACE FUNCTION public.register_student_profile(
+-- 5. RPC: register_student_account (creates student profile + hashed credentials WITHOUT classroom membership)
+CREATE OR REPLACE FUNCTION public.register_student_account(
   p_student_id UUID,
+  p_username TEXT,
+  p_password TEXT,
   p_name TEXT,
   p_phone_number TEXT,
   p_school_name TEXT,
@@ -156,14 +180,29 @@ CREATE OR REPLACE FUNCTION public.register_student_profile(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_uid UUID := auth.uid();
   v_lang TEXT;
+  v_uname TEXT;
+  v_uname_lower TEXT;
 BEGIN
   IF v_uid IS NULL THEN
-    RETURN jsonb_build_object('success', false, 'error_message', 'Authentication required.');
+    RETURN jsonb_build_object('success', false, 'error_message', 'Authentication session required.');
+  END IF;
+
+  v_uname := trim(coalesce(p_username, ''));
+  v_uname_lower := lower(v_uname);
+  IF v_uname !~ '^[A-Za-z0-9_.]{3,30}$' THEN
+    RETURN jsonb_build_object(
+      'success', false,
+      'error_message', 'Username must be 3–30 characters using letters, numbers, underscores, or dots.'
+    );
+  END IF;
+
+  IF length(coalesce(p_password, '')) < 6 THEN
+    RETURN jsonb_build_object('success', false, 'error_message', 'Password must be at least 6 characters.');
   END IF;
 
   IF p_class_id NOT IN ('class_3', 'class_4', 'class_5', 'class_6', 'class_7') THEN
@@ -179,14 +218,23 @@ BEGIN
     RETURN jsonb_build_object('success', false, 'error_message', 'All personal and school fields are required.');
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM public.student_credentials sc WHERE sc.username_lower = v_uname_lower
+  ) OR EXISTS (
+    SELECT 1 FROM public.student_profiles sp WHERE lower(sp.username) = v_uname_lower
+  ) THEN
+    RETURN jsonb_build_object('success', false, 'error_message', 'This username is already taken. Please choose another.');
+  END IF;
+
   v_lang := CASE WHEN p_preferred_language IN ('en', 'kn', 'hi') THEN p_preferred_language ELSE 'en' END;
 
   INSERT INTO public.student_profiles (
-    id, owner_id, name, phone_number, school_name, school_address, district, state,
+    id, owner_id, username, name, phone_number, school_name, school_address, district, state,
     class_id, preferred_language, avatar_id, classroom_code, created_at, last_active_at, updated_at
   ) VALUES (
     p_student_id,
     v_uid,
+    v_uname,
     trim(p_name),
     trim(p_phone_number),
     trim(p_school_name),
@@ -200,30 +248,100 @@ BEGIN
     now(),
     now(),
     now()
-  )
-  ON CONFLICT (id) DO UPDATE SET
-    name = EXCLUDED.name,
-    phone_number = EXCLUDED.phone_number,
-    school_name = EXCLUDED.school_name,
-    school_address = EXCLUDED.school_address,
-    district = EXCLUDED.district,
-    state = EXCLUDED.state,
-    preferred_language = EXCLUDED.preferred_language,
-    avatar_id = EXCLUDED.avatar_id,
-    last_active_at = now(),
-    updated_at = now()
-  WHERE public.student_profiles.owner_id = v_uid;
+  );
+
+  INSERT INTO public.student_credentials (
+    student_id, username_lower, password_hash, owner_id, created_at, updated_at
+  ) VALUES (
+    p_student_id,
+    v_uname_lower,
+    crypt(p_password, gen_salt('bf', 10)),
+    v_uid,
+    now(),
+    now()
+  );
 
   RETURN jsonb_build_object(
     'success', true,
     'student_id', p_student_id,
+    'username', v_uname,
     'class_id', p_class_id
   );
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.register_student_profile(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.register_student_profile(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.register_student_account(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.register_student_account(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated, service_role;
+
+-- 5b. RPC: authenticate_student_username (verifies bcrypt hash server-side and binds current auth.uid())
+CREATE OR REPLACE FUNCTION public.authenticate_student_username(
+  p_username TEXT,
+  p_password TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_uname_lower TEXT;
+  v_cred RECORD;
+  v_profile RECORD;
+BEGIN
+  IF v_uid IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'error_message', 'Authentication session required.');
+  END IF;
+
+  v_uname_lower := lower(trim(coalesce(p_username, '')));
+  IF v_uname_lower = '' OR coalesce(p_password, '') = '' THEN
+    RETURN jsonb_build_object('success', false, 'error_message', 'Username and password are required.');
+  END IF;
+
+  SELECT student_id, password_hash
+  INTO v_cred
+  FROM public.student_credentials
+  WHERE username_lower = v_uname_lower
+  LIMIT 1;
+
+  IF NOT FOUND OR v_cred.password_hash <> crypt(p_password, v_cred.password_hash) THEN
+    RETURN jsonb_build_object('success', false, 'error_message', 'Invalid username or password.');
+  END IF;
+
+  UPDATE public.student_profiles
+  SET owner_id = v_uid,
+      last_active_at = now(),
+      updated_at = now()
+  WHERE id = v_cred.student_id
+  RETURNING * INTO v_profile;
+
+  UPDATE public.student_credentials
+  SET owner_id = v_uid,
+      updated_at = now()
+  WHERE student_id = v_cred.student_id;
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'student', jsonb_build_object(
+      'id', v_profile.id,
+      'username', v_profile.username,
+      'name', v_profile.name,
+      'phone_number', v_profile.phone_number,
+      'school_name', v_profile.school_name,
+      'school_address', v_profile.school_address,
+      'district', v_profile.district,
+      'state', v_profile.state,
+      'class_id', v_profile.class_id,
+      'preferred_language', v_profile.preferred_language,
+      'avatar_id', v_profile.avatar_id,
+      'classroom_code', v_profile.classroom_code
+    )
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.authenticate_student_username(TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.authenticate_student_username(TEXT, TEXT) TO authenticated, service_role;
 
 -- 6. RPC: submit_classroom_join_request
 CREATE OR REPLACE FUNCTION public.submit_classroom_join_request(

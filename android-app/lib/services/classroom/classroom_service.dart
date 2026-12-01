@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,18 +8,6 @@ import '../../models/models.dart';
 import '../../repositories/student_repository.dart';
 import '../connectivity/connectivity_service.dart';
 import '../synchronization/sync_service.dart';
-
-class StudentRegistrationResult {
-  final Student? student;
-  final bool requiresOtpVerification;
-  final String normalizedPhone;
-
-  const StudentRegistrationResult({
-    this.student,
-    required this.requiresOtpVerification,
-    required this.normalizedPhone,
-  });
-}
 
 class ClassroomVerificationResult {
   final bool valid;
@@ -75,19 +62,6 @@ class ClassroomService {
       return null;
     }
     return '+91$tenDigits';
-  }
-
-  Future<SupabaseClient> _createAnonClient() async {
-    final isOnline = await _connectivity.checkIsOnline();
-    if (!isOnline) {
-      throw Exception('Internet connection is required.');
-    }
-    final url = await AppConfig.getSavedSupabaseUrl();
-    final anonKey = await AppConfig.getSavedSupabaseAnonKey();
-    if (url == null || anonKey == null) {
-      throw Exception('Cloud backend not configured.');
-    }
-    return SupabaseClient(url, anonKey);
   }
 
   Future<SupabaseClient> _getAuthenticatedClient() async {
@@ -248,27 +222,25 @@ class ClassroomService {
     return updated;
   }
 
+  static bool isValidUsername(String raw) {
+    final trimmed = raw.trim();
+    return RegExp(r'^[A-Za-z0-9_.]{3,30}$').hasMatch(trimmed);
+  }
+
   String _friendlyAuthError(Object e) {
     if (e is AuthException) {
-      final msg = e.message.toLowerCase();
-      if (msg.contains('phone') && msg.contains('disabled')) {
-        return 'Phone authentication is not enabled on the Supabase backend yet. Please enable the Phone provider in Supabase Authentication settings.';
-      }
-      if (msg.contains('already registered') || msg.contains('already exists')) {
-        return 'An account with this phone number already exists. Please sign in instead.';
-      }
-      if (msg.contains('invalid login credentials')) {
-        return 'Incorrect phone number or password.';
-      }
       return e.message;
     }
     return e.toString().replaceFirst('Exception: ', '');
   }
 
-  Future<StudentRegistrationResult> registerStudentWithPhone({
+  /// Registers a student using unique username + server-side bcrypt password hashing.
+  /// Phone number is stored strictly as contact information (siblings may share).
+  Future<Student> registerStudentWithUsername({
+    required String username,
+    required String password,
     required String fullName,
     required String phoneNumber,
-    required String password,
     required String schoolName,
     required String schoolAddress,
     required String district,
@@ -277,193 +249,103 @@ class ClassroomService {
     required String preferredLanguage,
     required String avatarId,
   }) async {
+    final cleanUsername = username.trim();
+    if (!isValidUsername(cleanUsername)) {
+      throw Exception('Username must be 3–30 characters (letters, numbers, _ or .).');
+    }
     final normalizedPhone = normalizeIndianPhone(phoneNumber);
     if (normalizedPhone == null) {
-      throw Exception('Please enter a valid 10-digit Indian mobile number.');
+      throw Exception('Please enter a valid 10-digit Indian contact number.');
+    }
+    if (password.length < 6) {
+      throw Exception('Password must be at least 6 characters.');
     }
     if (!['class_3', 'class_4', 'class_5', 'class_6', 'class_7'].contains(classId)) {
       throw Exception('Please select a valid academic grade (Grades 3–7).');
     }
 
-    final client = await _createAnonClient();
-    try {
-      final authRes = await client.auth
-          .signUp(phone: normalizedPhone, password: password)
-          .timeout(const Duration(seconds: 20));
-
-      if (authRes.user == null) {
-        throw Exception('Registration failed: no user account was created.');
-      }
-
-      if (authRes.session == null) {
-        // Phone OTP verification is required by backend configuration.
-        return StudentRegistrationResult(
-          requiresOtpVerification: true,
-          normalizedPhone: normalizedPhone,
-        );
-      }
-
-      await AppConfig.saveCloudOwnerId(authRes.user!.id);
-      await AppConfig.savePersistedSession(json.encode(authRes.session!.toJson()));
-
-      final student = await _createRemoteAndLocalStudentProfile(
-        client: client,
-        fullName: fullName,
-        normalizedPhone: normalizedPhone,
-        schoolName: schoolName,
-        schoolAddress: schoolAddress,
-        district: district,
-        state: state,
-        classId: classId,
-        preferredLanguage: preferredLanguage,
-        avatarId: avatarId,
-      );
-
-      return StudentRegistrationResult(
-        student: student,
-        requiresOtpVerification: false,
-        normalizedPhone: normalizedPhone,
-      );
-    } catch (e) {
-      throw Exception(_friendlyAuthError(e));
-    }
-  }
-
-  Future<Student> verifyPhoneOtpAndCreateProfile({
-    required String normalizedPhone,
-    required String otpCode,
-    required String fullName,
-    required String schoolName,
-    required String schoolAddress,
-    required String district,
-    required String state,
-    required String classId,
-    required String preferredLanguage,
-    required String avatarId,
-  }) async {
-    final client = await _createAnonClient();
-    try {
-      final res = await client.auth
-          .verifyOTP(
-            type: OtpType.sms,
-            phone: normalizedPhone,
-            token: otpCode.trim(),
-          )
-          .timeout(const Duration(seconds: 20));
-
-      if (res.user == null || res.session == null) {
-        throw Exception('Phone verification failed. Please check the OTP code.');
-      }
-
-      await AppConfig.saveCloudOwnerId(res.user!.id);
-      await AppConfig.savePersistedSession(json.encode(res.session!.toJson()));
-
-      final student = await _createRemoteAndLocalStudentProfile(
-        client: client,
-        fullName: fullName,
-        normalizedPhone: normalizedPhone,
-        schoolName: schoolName,
-        schoolAddress: schoolAddress,
-        district: district,
-        state: state,
-        classId: classId,
-        preferredLanguage: preferredLanguage,
-        avatarId: avatarId,
-      );
-      return student;
-    } catch (e) {
-      throw Exception(_friendlyAuthError(e));
-    }
-  }
-
-  Future<Student> _createRemoteAndLocalStudentProfile({
-    required SupabaseClient client,
-    required String fullName,
-    required String normalizedPhone,
-    required String schoolName,
-    required String schoolAddress,
-    required String district,
-    required String state,
-    required String classId,
-    required String preferredLanguage,
-    required String avatarId,
-  }) async {
+    final client = await _getAuthenticatedClient();
     final studentId = _uuid.v4();
-    final res = await client.rpc('register_student_profile', params: {
-      'p_student_id': studentId,
-      'p_name': fullName.trim(),
-      'p_phone_number': normalizedPhone,
-      'p_school_name': schoolName.trim(),
-      'p_school_address': schoolAddress.trim(),
-      'p_district': district.trim(),
-      'p_state': state.trim(),
-      'p_class_id': classId,
-      'p_preferred_language': preferredLanguage,
-      'p_avatar_id': avatarId,
-    }).timeout(const Duration(seconds: 15));
+    try {
+      final res = await client.rpc('register_student_account', params: {
+        'p_student_id': studentId,
+        'p_username': cleanUsername,
+        'p_password': password,
+        'p_name': fullName.trim(),
+        'p_phone_number': normalizedPhone,
+        'p_school_name': schoolName.trim(),
+        'p_school_address': schoolAddress.trim(),
+        'p_district': district.trim(),
+        'p_state': state.trim(),
+        'p_class_id': classId,
+        'p_preferred_language': preferredLanguage,
+        'p_avatar_id': avatarId,
+      }).timeout(const Duration(seconds: 20));
 
-    final map = res is List && res.isNotEmpty
-        ? Map<String, dynamic>.from(res.first)
-        : (res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{});
+      final map = res is List && res.isNotEmpty
+          ? Map<String, dynamic>.from(res.first)
+          : (res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{});
 
-    if (map['success'] != true) {
-      throw Exception((map['error_message'] as String?) ?? 'Could not save student profile.');
+      if (map['success'] != true) {
+        throw Exception((map['error_message'] as String?) ?? 'Could not create student account.');
+      }
+
+      return await _studentRepo.createStudent(
+        id: studentId,
+        username: cleanUsername,
+        name: fullName.trim(),
+        classId: classId,
+        preferredLanguage: preferredLanguage,
+        avatarId: avatarId,
+        phoneNumber: normalizedPhone,
+        schoolName: schoolName.trim(),
+        schoolAddress: schoolAddress.trim(),
+        district: district.trim(),
+        state: state.trim(),
+        skipProfileQueue: true,
+      );
+    } catch (e) {
+      throw Exception(_friendlyAuthError(e));
     }
-
-    return await _studentRepo.createStudent(
-      id: studentId,
-      name: fullName.trim(),
-      classId: classId,
-      preferredLanguage: preferredLanguage,
-      avatarId: avatarId,
-      phoneNumber: normalizedPhone,
-      schoolName: schoolName.trim(),
-      schoolAddress: schoolAddress.trim(),
-      district: district.trim(),
-      state: state.trim(),
-      skipProfileQueue: true,
-    );
   }
 
-  Future<Student> signInStudentWithPhone({
-    required String phoneNumber,
+  /// Authenticates an existing student via server-side bcrypt verification of username + password.
+  Future<Student> signInStudentWithUsername({
+    required String username,
     required String password,
   }) async {
-    final normalizedPhone = normalizeIndianPhone(phoneNumber);
-    if (normalizedPhone == null) {
-      throw Exception('Please enter a valid 10-digit Indian mobile number.');
+    final cleanUsername = username.trim();
+    if (!isValidUsername(cleanUsername)) {
+      throw Exception('Please enter a valid username.');
     }
-    final client = await _createAnonClient();
+    if (password.isEmpty) {
+      throw Exception('Password is required.');
+    }
+
+    final client = await _getAuthenticatedClient();
     try {
-      final authRes = await client.auth
-          .signInWithPassword(phone: normalizedPhone, password: password)
-          .timeout(const Duration(seconds: 20));
-      final user = authRes.user;
-      final session = authRes.session;
-      if (user == null || session == null) {
-        throw Exception('Sign-in failed. Please try again.');
+      final res = await client.rpc('authenticate_student_username', params: {
+        'p_username': cleanUsername,
+        'p_password': password,
+      }).timeout(const Duration(seconds: 20));
+
+      final map = res is List && res.isNotEmpty
+          ? Map<String, dynamic>.from(res.first)
+          : (res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{});
+
+      if (map['success'] != true || map['student'] is! Map) {
+        throw Exception((map['error_message'] as String?) ?? 'Invalid username or password.');
       }
 
-      await AppConfig.saveCloudOwnerId(user.id);
-      await AppConfig.savePersistedSession(json.encode(session.toJson()));
-
-      final profiles = await client
-          .from('student_profiles')
-          .select()
-          .eq('owner_id', user.id)
-          .limit(1);
-
-      if (profiles.isEmpty) {
-        throw Exception('No student profile found for this account.');
-      }
-      final row = Map<String, dynamic>.from(profiles.first);
+      final row = Map<String, dynamic>.from(map['student'] as Map);
       final student = await _studentRepo.createStudent(
         id: row['id'] as String,
+        username: row['username'] as String? ?? cleanUsername,
         name: (row['name'] as String?) ?? 'Student',
         classId: (row['class_id'] as String?) ?? 'class_5',
         preferredLanguage: (row['preferred_language'] as String?) ?? 'en',
         avatarId: (row['avatar_id'] as String?) ?? 'avatar_owl',
-        phoneNumber: row['phone_number'] as String? ?? normalizedPhone,
+        phoneNumber: row['phone_number'] as String?,
         schoolName: row['school_name'] as String?,
         schoolAddress: row['school_address'] as String?,
         district: row['district'] as String?,
