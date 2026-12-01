@@ -63,6 +63,11 @@ class StudentRepository {
     required String classId,
     required String preferredLanguage,
     required String avatarId,
+    String? phoneNumber,
+    String? schoolName,
+    String? schoolAddress,
+    String? district,
+    String? state,
     String? classroomCode,
     String? classroomId,
     String? classroomName,
@@ -77,12 +82,18 @@ class StudentRepository {
       classId: classId,
       preferredLanguage: preferredLanguage,
       avatarId: avatarId,
+      phoneNumber: phoneNumber?.trim().isNotEmpty == true ? phoneNumber!.trim() : null,
+      schoolName: schoolName?.trim().isNotEmpty == true ? schoolName!.trim() : null,
+      schoolAddress: schoolAddress?.trim().isNotEmpty == true ? schoolAddress!.trim() : null,
+      district: district?.trim().isNotEmpty == true ? district!.trim() : null,
+      state: state?.trim().isNotEmpty == true ? state!.trim() : null,
       classroomCode: classroomCode?.trim().isNotEmpty == true ? classroomCode!.trim() : null,
       classroomId: classroomId,
       classroomName: classroomName,
       classroomSection: classroomSection,
       createdAt: now,
       lastActiveAt: now,
+      updatedAt: now,
     );
 
     await db.insert('students', student.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
@@ -129,5 +140,27 @@ class StudentRepository {
         'status': 'pending',
       });
     }
+  }
+
+  Future<void> saveJoinRequest(ClassroomJoinRequestInfo request) async {
+    final db = await _dbHelper.database;
+    await db.insert(
+      'classroom_join_requests',
+      request.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<ClassroomJoinRequestInfo?> getLatestJoinRequest(String studentId) async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      'classroom_join_requests',
+      where: 'student_id = ?',
+      whereArgs: [studentId],
+      orderBy: 'requested_at DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return ClassroomJoinRequestInfo.fromMap(rows.first, fallbackStudentId: studentId);
   }
 }

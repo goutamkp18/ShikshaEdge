@@ -17,6 +17,60 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isSyncing = false;
 
+  Future<void> _showEditProfileDialog(Student student) async {
+    final nameCtrl = TextEditingController(text: student.name);
+    final schoolCtrl = TextEditingController(text: student.schoolName ?? '');
+    final addrCtrl = TextEditingController(text: student.schoolAddress ?? '');
+    final distCtrl = TextEditingController(text: student.district ?? '');
+    final stateCtrl = TextEditingController(text: student.state ?? '');
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit Student Profile'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Full Name')),
+              TextField(controller: schoolCtrl, decoration: const InputDecoration(labelText: 'School Name')),
+              TextField(controller: addrCtrl, decoration: const InputDecoration(labelText: 'School Address')),
+              TextField(controller: distCtrl, decoration: const InputDecoration(labelText: 'District')),
+              TextField(controller: stateCtrl, decoration: const InputDecoration(labelText: 'State')),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(minimumSize: const Size(0, 40)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (saved == true && nameCtrl.text.trim().isNotEmpty) {
+      final updated = student.copyWith(
+        name: nameCtrl.text.trim(),
+        schoolName: schoolCtrl.text.trim(),
+        schoolAddress: addrCtrl.text.trim(),
+        district: distCtrl.text.trim(),
+        state: stateCtrl.text.trim(),
+        updatedAt: DateTime.now(),
+        lastActiveAt: DateTime.now(),
+      );
+      await ref.read(studentRepositoryProvider).updateStudent(updated);
+      await ref.read(activeStudentProvider.notifier).refresh();
+    }
+    nameCtrl.dispose();
+    schoolCtrl.dispose();
+    addrCtrl.dispose();
+    distCtrl.dispose();
+    stateCtrl.dispose();
+  }
+
   Future<void> _triggerManualSync() async {
     setState(() => _isSyncing = true);
     final syncService = ref.read(syncServiceProvider);
@@ -177,7 +231,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Student Profile Header Card
-            if (student != null)
+            if (student != null) ...[
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
@@ -185,66 +239,109 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryIndigo.withOpacity(0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          _getAvatarEmoji(student.avatarId),
-                          style: const TextStyle(fontSize: 28),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            student.name,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    Row(
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryIndigo.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${student.classId.toUpperCase()} • ID: ${student.id.substring(0, 8)}...',
-                            style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            student.classroomCode != null && student.classroomCode!.isNotEmpty
-                                ? 'Classroom: ${student.classroomName ?? student.classroomCode} (${student.classroomCode})'
-                                : 'Not enrolled in a school classroom',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: student.classroomCode != null && student.classroomCode!.isNotEmpty
-                                  ? AppColors.primaryIndigo
-                                  : const Color(0xFFD97706),
+                          child: Center(
+                            child: Text(
+                              _getAvatarEmoji(student.avatarId),
+                              style: const TextStyle(fontSize: 28),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                student.name,
+                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${student.classId.toUpperCase().replaceAll('_', ' ')} • ${student.phoneNumber ?? 'No phone'}',
+                                style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                student.hasApprovedClassroom
+                                    ? 'Classroom: ${student.classroomName ?? student.classroomCode ?? 'Approved'}'
+                                    : 'Classroom: Not enrolled yet',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: student.hasApprovedClassroom
+                                      ? AppColors.successGreen
+                                      : const Color(0xFFD97706),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          onPressed: () async {
+                            final all = await studentRepo.getAllStudents();
+                            _showSwitchStudentDialog(all, student);
+                          },
+                          child: const Text('Switch', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
                     ),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 36),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                    const Divider(height: 22),
+                    Text(
+                      'School: ${student.schoolName ?? 'Not provided'}',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                    if ((student.schoolAddress ?? '').isNotEmpty ||
+                        (student.district ?? '').isNotEmpty ||
+                        (student.state ?? '').isNotEmpty)
+                      Text(
+                        '${student.schoolAddress ?? ''}'
+                        '${(student.district ?? '').isNotEmpty ? ', ${student.district}' : ''}'
+                        '${(student.state ?? '').isNotEmpty ? ', ${student.state}' : ''}',
+                        style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
                       ),
-                      onPressed: () async {
-                        final all = await studentRepo.getAllStudents();
-                        _showSwitchStudentDialog(all, student);
-                      },
-                      child: const Text('Switch', style: TextStyle(fontSize: 12)),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 36)),
+                          onPressed: () => _showEditProfileDialog(student),
+                          icon: const Icon(Icons.edit_outlined, size: 16),
+                          label: const Text('Edit Profile', style: TextStyle(fontSize: 12)),
+                        ),
+                        const SizedBox(width: 10),
+                        TextButton.icon(
+                          onPressed: () async {
+                            await ref.read(classroomServiceProvider).signOutStudent();
+                            if (mounted) context.go('/register');
+                          },
+                          icon: const Icon(Icons.logout_rounded, size: 16, color: AppColors.errorRed),
+                          label: const Text(
+                            'Sign Out',
+                            style: TextStyle(fontSize: 12, color: AppColors.errorRed),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
+            ],
 
             const SizedBox(height: 24),
 
@@ -310,10 +407,64 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ListTile(
                     leading: const Icon(Icons.inventory_2_outlined, color: AppColors.primaryIndigo),
                     title: const Text('Offline Learning Packs'),
-                    subtitle: const Text('Manage bundled & downloaded lessons'),
+                    subtitle: const Text('Manage curriculum & optional audio bundles'),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () {
                       context.push('/content-packs');
+                    },
+                  ),
+                  const Divider(height: 1),
+                  FutureBuilder<Map<String, dynamic>>(
+                    future: () async {
+                      final mgr = ref.read(bundleManagerServiceProvider);
+                      final cls = student?.classId ?? 'class_6';
+                      final installed = await mgr.getInstalledAudioBundle(cls);
+                      return {'installed': installed, 'classId': cls};
+                    }(),
+                    builder: (context, snap) {
+                      final installed = snap.data?['installed'];
+                      final cls = (snap.data?['classId'] as String?) ?? 'class_6';
+                      final hasAudio = installed != null;
+                      return ListTile(
+                        leading: const Icon(Icons.headphones_rounded, color: AppColors.primaryIndigo),
+                        title: const Text('Offline Audio Storage'),
+                        subtitle: Text(
+                          hasAudio
+                              ? '${cls.toUpperCase().replaceAll('_', ' ')} • v${installed.version} • ${installed.audioCount} lectures • ${(installed.extractedSizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB'
+                              : 'No optional audio downloaded (curriculum works offline)',
+                        ),
+                        trailing: hasAudio
+                            ? TextButton(
+                                onPressed: () async {
+                                  final ok = await showDialog<bool>(
+                                    context: context,
+                                    builder: (ctx) => AlertDialog(
+                                      title: const Text('Remove Offline Audio?'),
+                                      content: const Text(
+                                        'Remove offline audio lectures? Your chapters, quizzes and learning progress will not be deleted. You can download the audio again later.',
+                                      ),
+                                      actions: [
+                                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                                        ElevatedButton(
+                                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.errorRed),
+                                          onPressed: () => Navigator.pop(ctx, true),
+                                          child: const Text('Remove Audio'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (ok == true) {
+                                    await ref.read(bundleManagerServiceProvider).removeAudioBundle(cls);
+                                    if (mounted) setState(() {});
+                                  }
+                                },
+                                child: const Text('Remove', style: TextStyle(color: AppColors.errorRed)),
+                              )
+                            : TextButton(
+                                onPressed: () => context.push('/content-packs'),
+                                child: const Text('Download'),
+                              ),
+                      );
                     },
                   ),
                   const Divider(height: 1),
@@ -322,6 +473,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: const Text('Local SQLite Database'),
                     subtitle: const Text('shikshaedge.db • Healthy & Sandboxed'),
                     trailing: const Icon(Icons.check_circle_rounded, color: AppColors.successGreen, size: 20),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.how_to_reg_rounded, color: AppColors.primaryIndigo),
+                    title: const Text('Teacher Join Requests'),
+                    subtitle: const Text('Review & approve student classroom requests'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/teacher-requests'),
                   ),
                 ],
               ),

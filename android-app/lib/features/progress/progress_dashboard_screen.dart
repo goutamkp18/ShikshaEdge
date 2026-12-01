@@ -39,7 +39,9 @@ class ProgressDashboardScreen extends ConsumerWidget {
             return const Center(child: Text('No progress data yet.'));
           }
 
-          final overallMasteryPercent = (data.overallMastery * 100).toInt();
+          final overallMasteryLabel = data.hasAssessmentEvidence
+              ? '${(data.overallMastery * 100).toInt()}%'
+              : 'Not assessed';
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
@@ -52,8 +54,10 @@ class ProgressDashboardScreen extends ConsumerWidget {
                     Expanded(
                       child: _buildMetricBox(
                         title: 'Overall Mastery',
-                        subtitle: 'Bayesian AI Estimate',
-                        value: '$overallMasteryPercent%',
+                        subtitle: data.hasAssessmentEvidence
+                            ? 'Bayesian AI Estimate'
+                            : 'Not assessed yet',
+                        value: overallMasteryLabel,
                         color: AppColors.primaryIndigo,
                         icon: Icons.psychology_rounded,
                       ),

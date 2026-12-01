@@ -6,12 +6,18 @@ class Student {
   final String classId;
   final String preferredLanguage; // 'en', 'kn', 'hi'
   final String avatarId;
+  final String? phoneNumber;
+  final String? schoolName;
+  final String? schoolAddress;
+  final String? district;
+  final String? state;
   final String? classroomCode;
   final String? classroomId;
   final String? classroomName;
   final String? classroomSection;
   final DateTime createdAt;
   final DateTime lastActiveAt;
+  final DateTime? updatedAt;
 
   Student({
     required this.id,
@@ -19,13 +25,23 @@ class Student {
     required this.classId,
     required this.preferredLanguage,
     required this.avatarId,
+    this.phoneNumber,
+    this.schoolName,
+    this.schoolAddress,
+    this.district,
+    this.state,
     this.classroomCode,
     this.classroomId,
     this.classroomName,
     this.classroomSection,
     required this.createdAt,
     required this.lastActiveAt,
+    this.updatedAt,
   });
+
+  bool get hasApprovedClassroom =>
+      (classroomId != null && classroomId!.trim().isNotEmpty) ||
+      (classroomCode != null && classroomCode!.trim().isNotEmpty);
 
   Map<String, dynamic> toMap() {
     return {
@@ -34,12 +50,18 @@ class Student {
       'class_id': classId,
       'preferred_language': preferredLanguage,
       'avatar_id': avatarId,
+      'phone_number': phoneNumber,
+      'school_name': schoolName,
+      'school_address': schoolAddress,
+      'district': district,
+      'state': state,
       'classroom_code': classroomCode,
       'classroom_id': classroomId,
       'classroom_name': classroomName,
       'classroom_section': classroomSection,
       'created_at': createdAt.toIso8601String(),
       'last_active_at': lastActiveAt.toIso8601String(),
+      'updated_at': (updatedAt ?? lastActiveAt).toIso8601String(),
     };
   }
 
@@ -50,12 +72,20 @@ class Student {
       classId: map['class_id'] as String,
       preferredLanguage: map['preferred_language'] as String,
       avatarId: map['avatar_id'] as String,
+      phoneNumber: map['phone_number'] as String?,
+      schoolName: map['school_name'] as String?,
+      schoolAddress: map['school_address'] as String?,
+      district: map['district'] as String?,
+      state: map['state'] as String?,
       classroomCode: map['classroom_code'] as String?,
       classroomId: map['classroom_id'] as String?,
       classroomName: map['classroom_name'] as String?,
       classroomSection: map['classroom_section'] as String?,
       createdAt: DateTime.parse(map['created_at'] as String),
       lastActiveAt: DateTime.parse(map['last_active_at'] as String),
+      updatedAt: map['updated_at'] != null
+          ? DateTime.tryParse(map['updated_at'] as String)
+          : null,
     );
   }
 
@@ -64,11 +94,18 @@ class Student {
     String? classId,
     String? preferredLanguage,
     String? avatarId,
+    String? phoneNumber,
+    String? schoolName,
+    String? schoolAddress,
+    String? district,
+    String? state,
     String? classroomCode,
     String? classroomId,
     String? classroomName,
     String? classroomSection,
+    bool clearClassroom = false,
     DateTime? lastActiveAt,
+    DateTime? updatedAt,
   }) {
     return Student(
       id: id,
@@ -76,14 +113,114 @@ class Student {
       classId: classId ?? this.classId,
       preferredLanguage: preferredLanguage ?? this.preferredLanguage,
       avatarId: avatarId ?? this.avatarId,
-      classroomCode: classroomCode ?? this.classroomCode,
-      classroomId: classroomId ?? this.classroomId,
-      classroomName: classroomName ?? this.classroomName,
-      classroomSection: classroomSection ?? this.classroomSection,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+      schoolName: schoolName ?? this.schoolName,
+      schoolAddress: schoolAddress ?? this.schoolAddress,
+      district: district ?? this.district,
+      state: state ?? this.state,
+      classroomCode: clearClassroom ? null : (classroomCode ?? this.classroomCode),
+      classroomId: clearClassroom ? null : (classroomId ?? this.classroomId),
+      classroomName: clearClassroom ? null : (classroomName ?? this.classroomName),
+      classroomSection: clearClassroom ? null : (classroomSection ?? this.classroomSection),
       createdAt: createdAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+}
+
+enum ClassroomEnrollmentStatus {
+  notJoined,
+  pending,
+  approved,
+  rejected,
+  cancelled,
+}
+
+class ClassroomJoinRequestInfo {
+  final String requestId;
+  final String studentId;
+  final String classroomId;
+  final String classroomName;
+  final String classId;
+  final String? section;
+  final String code;
+  final String status; // 'pending', 'approved', 'rejected', 'cancelled'
+  final DateTime requestedAt;
+  final DateTime? reviewedAt;
+  final String? rejectionReason;
+
+  const ClassroomJoinRequestInfo({
+    required this.requestId,
+    required this.studentId,
+    required this.classroomId,
+    required this.classroomName,
+    required this.classId,
+    this.section,
+    required this.code,
+    required this.status,
+    required this.requestedAt,
+    this.reviewedAt,
+    this.rejectionReason,
+  });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'request_id': requestId,
+      'student_id': studentId,
+      'classroom_id': classroomId,
+      'classroom_name': classroomName,
+      'class_id': classId,
+      'section': section,
+      'code': code,
+      'status': status,
+      'requested_at': requestedAt.toIso8601String(),
+      'reviewed_at': reviewedAt?.toIso8601String(),
+      'rejection_reason': rejectionReason,
+    };
+  }
+
+  factory ClassroomJoinRequestInfo.fromMap(Map<String, dynamic> map, {String? fallbackStudentId}) {
+    return ClassroomJoinRequestInfo(
+      requestId: (map['request_id'] ?? map['id'] ?? '').toString(),
+      studentId: (map['student_id'] ?? fallbackStudentId ?? '').toString(),
+      classroomId: (map['classroom_id'] ?? '').toString(),
+      classroomName: (map['classroom_name'] ?? 'Classroom').toString(),
+      classId: (map['class_id'] ?? '').toString(),
+      section: map['section'] as String?,
+      code: (map['code'] ?? '').toString(),
+      status: (map['status'] ?? 'pending').toString(),
+      requestedAt: DateTime.tryParse((map['requested_at'] ?? '').toString()) ?? DateTime.now(),
+      reviewedAt: map['reviewed_at'] != null
+          ? DateTime.tryParse(map['reviewed_at'].toString())
+          : null,
+      rejectionReason: map['rejection_reason'] as String?,
+    );
+  }
+}
+
+class StudentEnrollmentState {
+  final ClassroomEnrollmentStatus status;
+  final String? classroomId;
+  final String? classroomName;
+  final String? classId;
+  final String? section;
+  final String? code;
+  final ClassroomJoinRequestInfo? latestRequest;
+  final bool isFromLocalCache;
+
+  const StudentEnrollmentState({
+    required this.status,
+    this.classroomId,
+    this.classroomName,
+    this.classId,
+    this.section,
+    this.code,
+    this.latestRequest,
+    this.isFromLocalCache = false,
+  });
+
+  bool get isApproved => status == ClassroomEnrollmentStatus.approved;
 }
 
 class Subject {

@@ -254,7 +254,6 @@ class _RevisionViewerScreenState extends ConsumerState<RevisionViewerScreen> {
               children: [
                 if (_bundleLocalDir != null)
                   RevisionAudioPlayer(
-                    bundleLocalDir: _bundleLocalDir!,
                     classId: _effectiveClassId,
                     topicId: widget.topicId,
                     initialLanguage: ref.watch(activeStudentProvider).value?.preferredLanguage ?? 'en',

@@ -3,6 +3,7 @@ import '../core/database/database_helper.dart';
 
 class StudentAnalytics {
   final double overallMastery;
+  final bool hasAssessmentEvidence;
   final int totalAttempts;
   final int correctAttempts;
   final double accuracyPercentage;
@@ -14,6 +15,7 @@ class StudentAnalytics {
 
   StudentAnalytics({
     required this.overallMastery,
+    required this.hasAssessmentEvidence,
     required this.totalAttempts,
     required this.correctAttempts,
     required this.accuracyPercentage,
@@ -65,14 +67,17 @@ class ProgressRepository {
     final correctAttempts = (attemptsResult.first['correct'] as int?) ?? 0;
     final accuracyPercentage = totalAttempts > 0 ? (correctAttempts / totalAttempts) * 100.0 : 0.0;
 
-    // 2. Overall mastery across student's skills
-    final masteryResult = await db.rawQuery('''
-      SELECT AVG(mastery_probability) as avg_mastery
-      FROM mastery
-      WHERE student_id = ?
-    ''', [studentId]);
-
-    final overallMastery = (masteryResult.first['avg_mastery'] as num?)?.toDouble() ?? 0.30;
+    // 2. Overall mastery across student's skills (only when actual assessment evidence exists)
+    final hasAssessmentEvidence = totalAttempts > 0;
+    double overallMastery = 0.0;
+    if (hasAssessmentEvidence) {
+      final masteryResult = await db.rawQuery('''
+        SELECT AVG(mastery_probability) as avg_mastery
+        FROM mastery
+        WHERE student_id = ?
+      ''', [studentId]);
+      overallMastery = (masteryResult.first['avg_mastery'] as num?)?.toDouble() ?? 0.0;
+    }
 
     // 3. Completed lessons count
     final lessonsResult = await db.rawQuery('''
@@ -162,6 +167,7 @@ class ProgressRepository {
 
     return StudentAnalytics(
       overallMastery: overallMastery,
+      hasAssessmentEvidence: hasAssessmentEvidence,
       totalAttempts: totalAttempts,
       correctAttempts: correctAttempts,
       accuracyPercentage: accuracyPercentage,
@@ -171,6 +177,29 @@ class ProgressRepository {
       recentAttempts: recentAttempts,
       masteryHistorySpots: spots,
     );
+  }
+
+  Future<Map<String, dynamic>?> getLastStartedLesson(String studentId) async {
+    final db = await _dbHelper.database;
+    final rows = await db.rawQuery('''
+      SELECT
+        l.id AS lesson_id,
+        l.title AS lesson_title,
+        l.title_kn AS lesson_title_kn,
+        t.id AS topic_id,
+        t.subject_id AS subject_id
+      FROM lesson_progress lp
+      JOIN lessons l ON l.id = lp.lesson_id
+      JOIN topics t ON t.id = l.topic_id
+      JOIN subjects s ON s.id = t.subject_id
+      JOIN students st ON st.id = lp.student_id
+      WHERE lp.student_id = ?
+        AND s.class_id = st.class_id
+      ORDER BY lp.last_read_at DESC
+      LIMIT 1
+    ''', [studentId]);
+    if (rows.isEmpty) return null;
+    return rows.first;
   }
 
   Future<int> _calculateStreakDays(String studentId) async {

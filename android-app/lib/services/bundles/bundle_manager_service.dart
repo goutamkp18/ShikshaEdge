@@ -165,6 +165,131 @@ class InstalledBundleInfo {
   }
 }
 
+enum AudioBundleStatus {
+  notDownloaded,
+  waitingForInternet,
+  downloading,
+  verifying,
+  installing,
+  offlineReady,
+  updateAvailable,
+  failed,
+  unavailable,
+}
+
+class AudioBundleProgress {
+  final AudioBundleStatus status;
+  final double progress;
+  final int downloadedBytes;
+  final int totalBytes;
+  final String message;
+  final String? error;
+
+  const AudioBundleProgress({
+    required this.status,
+    this.progress = 0.0,
+    this.downloadedBytes = 0,
+    this.totalBytes = 0,
+    this.message = '',
+    this.error,
+  });
+}
+
+class AudioBundleCatalogItem {
+  final String bundleId;
+  final String classId;
+  final String version;
+  final String compatibleCurriculumVersion;
+  final String storagePath;
+  final int fileSizeBytes;
+  final int extractedSizeBytes;
+  final String sha256Hash;
+  final int audioCount;
+  final List<String> supportedLanguages;
+  final String status;
+
+  AudioBundleCatalogItem({
+    required this.bundleId,
+    required this.classId,
+    required this.version,
+    required this.compatibleCurriculumVersion,
+    required this.storagePath,
+    required this.fileSizeBytes,
+    required this.extractedSizeBytes,
+    required this.sha256Hash,
+    required this.audioCount,
+    required this.supportedLanguages,
+    required this.status,
+  });
+
+  factory AudioBundleCatalogItem.fromMap(Map<String, dynamic> map) {
+    final rawLangs = map['supported_languages'];
+    List<String> langs = ['en', 'kn', 'hi'];
+    if (rawLangs is List) {
+      langs = rawLangs.map((e) => e.toString()).toList();
+    } else if (rawLangs is String && rawLangs.isNotEmpty) {
+      try {
+        langs = (json.decode(rawLangs) as List).map((e) => e.toString()).toList();
+      } catch (_) {}
+    }
+
+    return AudioBundleCatalogItem(
+      bundleId: map['bundle_id'] as String,
+      classId: map['class_id'] as String,
+      version: map['version'] as String,
+      compatibleCurriculumVersion: (map['compatible_curriculum_version'] as String?) ?? '1.2.0',
+      storagePath: map['storage_path'] as String,
+      fileSizeBytes: (map['file_size_bytes'] as num).toInt(),
+      extractedSizeBytes: (map['extracted_size_bytes'] as num?)?.toInt() ?? 0,
+      sha256Hash: map['sha256_hash'] as String,
+      audioCount: (map['audio_count'] as num?)?.toInt() ?? 0,
+      supportedLanguages: langs,
+      status: (map['status'] as String?) ?? 'published',
+    );
+  }
+}
+
+class InstalledAudioBundleInfo {
+  final String classId;
+  final String bundleId;
+  final String version;
+  final String compatibleCurriculumVersion;
+  final String sha256Hash;
+  final int fileSizeBytes;
+  final int extractedSizeBytes;
+  final int audioCount;
+  final String localDir;
+  final String installedAt;
+
+  InstalledAudioBundleInfo({
+    required this.classId,
+    required this.bundleId,
+    required this.version,
+    required this.compatibleCurriculumVersion,
+    required this.sha256Hash,
+    required this.fileSizeBytes,
+    required this.extractedSizeBytes,
+    required this.audioCount,
+    required this.localDir,
+    required this.installedAt,
+  });
+
+  factory InstalledAudioBundleInfo.fromMap(Map<String, dynamic> map) {
+    return InstalledAudioBundleInfo(
+      classId: map['class_id'] as String,
+      bundleId: map['bundle_id'] as String,
+      version: map['version'] as String,
+      compatibleCurriculumVersion: (map['compatible_curriculum_version'] as String?) ?? '1.2.0',
+      sha256Hash: map['sha256_hash'] as String,
+      fileSizeBytes: (map['file_size_bytes'] as num).toInt(),
+      extractedSizeBytes: (map['extracted_size_bytes'] as num?)?.toInt() ?? 0,
+      audioCount: (map['audio_count'] as num?)?.toInt() ?? 0,
+      localDir: map['local_dir'] as String,
+      installedAt: map['installed_at'] as String,
+    );
+  }
+}
+
 class BundleManagerService {
   static const int maxExtractedBytes = 50 * 1024 * 1024; // 50 MB ZIP bomb guard
 
@@ -172,6 +297,10 @@ class BundleManagerService {
   final ConnectivityService _connectivity;
   final SyncService _syncService;
   final Set<String> _activeDownloads = {};
+  final Set<String> _activeAudioDownloads = {};
+  final Set<String> _cancelledAudioDownloads = {};
+  final Map<String, http.Client> _audioHttpClients = {};
+  final ValueNotifier<Map<String, AudioBundleProgress>> audioProgressNotifier = ValueNotifier({});
   final Map<String, BundleInstallMetrics> _lastMetrics = {};
 
   BundleManagerService({
@@ -257,11 +386,36 @@ class BundleManagerService {
     return true;
   }
 
+  Future<void> _assertApprovedForClass(String targetClassId) async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      'students',
+      columns: ['id', 'class_id', 'classroom_id', 'classroom_code'],
+      orderBy: 'last_active_at DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      throw Exception('Student profile is required before downloading learning resources.');
+    }
+    final stu = rows.first;
+    final cid = stu['classroom_id'] as String?;
+    final code = stu['classroom_code'] as String?;
+    final hasApproved = (cid != null && cid.trim().isNotEmpty) ||
+        (code != null && code.trim().isNotEmpty);
+    if (!hasApproved) {
+      throw Exception('Teacher approval is required before downloading learning resources.');
+    }
+    if (stu['class_id'] != targetClassId) {
+      throw Exception('You can only download resources for your approved grade.');
+    }
+  }
+
   /// Downloads, validates SHA-256, extracts, verifies checksums, and imports bundle atomically.
   Future<InstalledBundleInfo> downloadAndInstallBundle(
     BundleCatalogItem item, {
     void Function(BundleInstallStage stage, double progress, String message)? onProgress,
   }) async {
+    await _assertApprovedForClass(item.classId);
     if (_activeDownloads.contains(item.classId)) {
       throw Exception('Download already in progress for ${item.classId}.');
     }
@@ -622,5 +776,379 @@ class BundleManagerService {
     }
     final db = await _dbHelper.database;
     await db.delete('installed_bundles', where: 'class_id = ?', whereArgs: [classId]);
+  }
+
+  // ===========================================================================
+  // Independent Optional Audio Bundles (Type B)
+  // ===========================================================================
+
+  bool isAudioDownloading(String classId) => _activeAudioDownloads.contains(classId);
+
+  void _emitAudioProgress(String classId, AudioBundleProgress prog) {
+    final next = Map<String, AudioBundleProgress>.from(audioProgressNotifier.value);
+    next[classId] = prog;
+    audioProgressNotifier.value = next;
+  }
+
+  void cancelAudioDownload(String classId) {
+    _cancelledAudioDownloads.add(classId);
+    _audioHttpClients[classId]?.close();
+  }
+
+  Future<Map<String, InstalledAudioBundleInfo>> getInstalledAudioBundlesMap() async {
+    final db = await _dbHelper.database;
+    final rows = await db.query('installed_audio_bundles');
+    final map = <String, InstalledAudioBundleInfo>{};
+    for (final r in rows) {
+      final info = InstalledAudioBundleInfo.fromMap(r);
+      map[info.classId] = info;
+    }
+    return map;
+  }
+
+  Future<InstalledAudioBundleInfo?> getInstalledAudioBundle(String classId) async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      'installed_audio_bundles',
+      where: 'class_id = ?',
+      whereArgs: [classId],
+    );
+    if (rows.isEmpty) return null;
+    return InstalledAudioBundleInfo.fromMap(rows.first);
+  }
+
+  Future<List<AudioBundleCatalogItem>> fetchPublishedAudioCatalogue() async {
+    final isOnline = await _connectivity.checkIsOnline();
+    if (!isOnline) {
+      throw Exception('Internet connection is unavailable.');
+    }
+    final url = await AppConfig.getSavedSupabaseUrl();
+    final anonKey = await AppConfig.getSavedSupabaseAnonKey();
+    if (url == null || anonKey == null) {
+      throw Exception('Cloud backend not configured.');
+    }
+    final client = SupabaseClient(url, anonKey);
+    await _syncService.getOrCreateAuthenticatedUser(client).timeout(
+      const Duration(seconds: 15),
+      onTimeout: () => throw TimeoutException('Authentication timed out while checking audio bundles.'),
+    );
+
+    try {
+      final rows = await client
+          .from('audio_bundles')
+          .select()
+          .eq('status', 'published')
+          .order('class_id', ascending: true)
+          .timeout(
+            const Duration(seconds: 15),
+            onTimeout: () => throw TimeoutException('Timed out fetching audio bundle catalogue.'),
+          );
+      return (rows as List)
+          .map((r) => AudioBundleCatalogItem.fromMap(Map<String, dynamic>.from(r)))
+          .toList();
+    } catch (e) {
+      debugPrint('[BundleManager] fetchPublishedAudioCatalogue note: $e');
+      return [];
+    }
+  }
+
+  Future<AudioBundleCatalogItem?> fetchAudioBundleForClass(String classId) async {
+    final list = await fetchPublishedAudioCatalogue();
+    for (final item in list) {
+      if (item.classId == classId) return item;
+    }
+    return null;
+  }
+
+  /// Checks whether installed audio is compatible with an installed curriculum bundle.
+  Future<bool> isAudioCompatibleWithCurriculum(
+    InstalledAudioBundleInfo audio,
+    InstalledBundleInfo? curriculum,
+  ) async {
+    if (curriculum == null) return false;
+    if (audio.classId != curriculum.classId) return false;
+    final manifestFile = File(p.join(audio.localDir, 'audio_manifest.json'));
+    if (await manifestFile.exists()) {
+      try {
+        final data = json.decode(await manifestFile.readAsString()) as Map<String, dynamic>;
+        final compat = (data['compatible_curriculum_versions'] as List?)?.map((e) => e.toString()).toList() ?? [];
+        if (compat.isNotEmpty && !compat.contains(curriculum.version)) {
+          return false;
+        }
+      } catch (_) {}
+    }
+    return true;
+  }
+
+  /// Resolves the local MP3 path for a chapter & language from independent audio storage
+  /// (with fallback to legacy combined bundle audio folder if present).
+  Future<String?> resolveChapterAudioPath({
+    required String classId,
+    required String chapterId,
+    required String language,
+  }) async {
+    final numStr = classId.replaceAll('class_', '');
+    final cf = 'class_${numStr.padLeft(2, '0')}';
+
+    final audioBundle = await getInstalledAudioBundle(classId);
+    if (audioBundle != null) {
+      final curr = await getInstalledBundle(classId);
+      if (curr == null || await isAudioCompatibleWithCurriculum(audioBundle, curr)) {
+        final candidate = p.join(audioBundle.localDir, 'audio', cf, chapterId, '$language.mp3');
+        if (await File(candidate).exists()) return candidate;
+      }
+    }
+
+    // Legacy combined-bundle migration fallback (read-only)
+    final currBundle = await getInstalledBundle(classId);
+    if (currBundle != null) {
+      final legacy = p.join(currBundle.localDir, 'audio', cf, chapterId, '$language.mp3');
+      if (await File(legacy).exists()) return legacy;
+    }
+    return null;
+  }
+
+  /// Independently downloads, verifies SHA-256, and installs an optional audio bundle.
+  /// Preserves any existing valid audio until replacement succeeds, and never touches curriculum/progress.
+  Future<InstalledAudioBundleInfo> downloadAndInstallAudioBundle(AudioBundleCatalogItem item) async {
+    await _assertApprovedForClass(item.classId);
+    if (_activeAudioDownloads.contains(item.classId)) {
+      throw Exception('Audio download already in progress for ${item.classId}.');
+    }
+    _activeAudioDownloads.add(item.classId);
+    _cancelledAudioDownloads.remove(item.classId);
+
+    File? tmpZip;
+    Directory? tmpExtractDir;
+    http.Client? httpClient;
+
+    try {
+      _emitAudioProgress(
+        item.classId,
+        AudioBundleProgress(
+          status: AudioBundleStatus.downloading,
+          progress: 0.02,
+          totalBytes: item.fileSizeBytes,
+          message: 'Checking internet connection...',
+        ),
+      );
+      if (!await _connectivity.checkIsOnline()) {
+        _emitAudioProgress(
+          item.classId,
+          const AudioBundleProgress(
+            status: AudioBundleStatus.waitingForInternet,
+            message: 'Connect to the internet to download optional audio lectures.',
+          ),
+        );
+        throw Exception('No internet connection.');
+      }
+
+      final url = await AppConfig.getSavedSupabaseUrl();
+      final anonKey = await AppConfig.getSavedSupabaseAnonKey();
+      if (url == null || anonKey == null) {
+        throw Exception('Cloud backend not configured.');
+      }
+
+      final client = SupabaseClient(url, anonKey);
+      await _syncService.getOrCreateAuthenticatedUser(client).timeout(
+        const Duration(seconds: 15),
+        onTimeout: () => throw TimeoutException('Authentication timed out.'),
+      );
+      final accessToken = client.auth.currentSession?.accessToken;
+
+      final supportDir = await getApplicationSupportDirectory();
+      final tmpRoot = Directory(p.join(supportDir.path, 'tmp_audio_bundles'));
+      if (!await tmpRoot.exists()) await tmpRoot.create(recursive: true);
+
+      tmpZip = File(p.join(tmpRoot.path, '${item.classId}_audio_${item.version}.zip'));
+      if (await tmpZip.exists()) await tmpZip.delete();
+
+      final downloadUrl = '$url/storage/v1/object/curriculum-bundles/${item.storagePath}';
+      httpClient = http.Client();
+      _audioHttpClients[item.classId] = httpClient;
+
+      final request = http.Request('GET', Uri.parse(downloadUrl));
+      request.headers['apikey'] = anonKey;
+      if (accessToken != null) {
+        request.headers['Authorization'] = 'Bearer $accessToken';
+      }
+
+      final streamedResponse = await httpClient.send(request).timeout(
+        const Duration(seconds: 45),
+        onTimeout: () => throw TimeoutException('Audio download timed out.'),
+      );
+      if (streamedResponse.statusCode != 200) {
+        throw Exception('Audio download failed (HTTP ${streamedResponse.statusCode}).');
+      }
+
+      final totalBytes = streamedResponse.contentLength ?? item.fileSizeBytes;
+      int downloadedBytes = 0;
+      final sink = tmpZip.openWrite();
+      try {
+        await for (final chunk in streamedResponse.stream) {
+          if (_cancelledAudioDownloads.contains(item.classId)) {
+            throw Exception('Audio download cancelled.');
+          }
+          sink.add(chunk);
+          downloadedBytes += chunk.length;
+          final pct = totalBytes > 0 ? (downloadedBytes / totalBytes).clamp(0.0, 1.0) : 0.0;
+          _emitAudioProgress(
+            item.classId,
+            AudioBundleProgress(
+              status: AudioBundleStatus.downloading,
+              progress: pct * 0.75,
+              downloadedBytes: downloadedBytes,
+              totalBytes: totalBytes,
+              message: 'Downloading ${(pct * 100).toInt()}%...',
+            ),
+          );
+        }
+      } finally {
+        await sink.flush();
+        await sink.close();
+      }
+
+      // Verify SHA-256 checksum
+      _emitAudioProgress(
+        item.classId,
+        AudioBundleProgress(
+          status: AudioBundleStatus.verifying,
+          progress: 0.80,
+          downloadedBytes: downloadedBytes,
+          totalBytes: totalBytes,
+          message: 'Verifying audio checksum...',
+        ),
+      );
+      final zipBytes = await tmpZip.readAsBytes();
+      final actualSha = sha256.convert(zipBytes).toString();
+      if (actualSha.toLowerCase() != item.sha256Hash.toLowerCase()) {
+        throw Exception('Audio bundle checksum mismatch.');
+      }
+
+      // Extract safely into staging directory
+      _emitAudioProgress(
+        item.classId,
+        AudioBundleProgress(
+          status: AudioBundleStatus.installing,
+          progress: 0.88,
+          downloadedBytes: downloadedBytes,
+          totalBytes: totalBytes,
+          message: 'Extracting offline audio lectures...',
+        ),
+      );
+      tmpExtractDir = Directory(p.join(tmpRoot.path, 'extract_${item.classId}_${DateTime.now().millisecondsSinceEpoch}'));
+      await tmpExtractDir.create(recursive: true);
+
+      final archive = ZipDecoder().decodeBytes(zipBytes);
+      int totalExtracted = 0;
+      for (final entry in archive) {
+        if (!isSafeZipPath(entry.name)) {
+          throw Exception('Unsafe audio archive path: ${entry.name}');
+        }
+        if (!entry.isFile) continue;
+        totalExtracted += entry.size;
+        if (totalExtracted > maxExtractedBytes) {
+          throw Exception('Audio archive exceeded maximum extracted size limit.');
+        }
+        final outFile = File(p.join(tmpExtractDir.path, entry.name));
+        await outFile.parent.create(recursive: true);
+        await outFile.writeAsBytes(entry.content as List<int>);
+      }
+
+      // Validate manifest belongs to expected class
+      final manifestFile = File(p.join(tmpExtractDir.path, 'audio_manifest.json'));
+      if (!await manifestFile.exists()) {
+        throw Exception('Missing audio_manifest.json in audio bundle.');
+      }
+      final manifestJson = json.decode(await manifestFile.readAsString()) as Map<String, dynamic>;
+      if (manifestJson['class_id'] != item.classId || manifestJson['bundle_type'] != 'audio') {
+        throw Exception('Audio bundle identity mismatch.');
+      }
+
+      // Promote atomically to final audio directory
+      final finalDir = Directory(p.join(supportDir.path, 'audio_bundles', item.classId));
+      if (!await finalDir.parent.exists()) await finalDir.parent.create(recursive: true);
+      if (await finalDir.exists()) await finalDir.delete(recursive: true);
+      await tmpExtractDir.rename(finalDir.path);
+      tmpExtractDir = null;
+
+      final nowIso = DateTime.now().toIso8601String();
+      final db = await _dbHelper.database;
+      await db.insert('installed_audio_bundles', {
+        'class_id': item.classId,
+        'bundle_id': item.bundleId,
+        'version': item.version,
+        'compatible_curriculum_version': item.compatibleCurriculumVersion,
+        'sha256_hash': item.sha256Hash,
+        'file_size_bytes': item.fileSizeBytes,
+        'extracted_size_bytes': totalExtracted,
+        'audio_count': item.audioCount,
+        'local_dir': finalDir.path,
+        'installed_at': nowIso,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+      final installed = InstalledAudioBundleInfo(
+        classId: item.classId,
+        bundleId: item.bundleId,
+        version: item.version,
+        compatibleCurriculumVersion: item.compatibleCurriculumVersion,
+        sha256Hash: item.sha256Hash,
+        fileSizeBytes: item.fileSizeBytes,
+        extractedSizeBytes: totalExtracted,
+        audioCount: item.audioCount,
+        localDir: finalDir.path,
+        installedAt: nowIso,
+      );
+
+      _emitAudioProgress(
+        item.classId,
+        AudioBundleProgress(
+          status: AudioBundleStatus.offlineReady,
+          progress: 1.0,
+          downloadedBytes: downloadedBytes,
+          totalBytes: totalBytes,
+          message: 'Offline Ready',
+        ),
+      );
+      return installed;
+    } catch (e) {
+      _emitAudioProgress(
+        item.classId,
+        AudioBundleProgress(
+          status: AudioBundleStatus.failed,
+          message: 'Download failed',
+          error: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
+      rethrow;
+    } finally {
+      _activeAudioDownloads.remove(item.classId);
+      _cancelledAudioDownloads.remove(item.classId);
+      _audioHttpClients.remove(item.classId)?.close();
+      httpClient?.close();
+      if (tmpZip != null && await tmpZip.exists()) {
+        await tmpZip.delete();
+      }
+      if (tmpExtractDir != null && await tmpExtractDir.exists()) {
+        await tmpExtractDir.delete(recursive: true);
+      }
+    }
+  }
+
+  /// Removes only the optional audio bundle files and metadata, preserving curriculum & progress.
+  Future<void> removeAudioBundle(String classId) async {
+    final info = await getInstalledAudioBundle(classId);
+    if (info != null) {
+      final dir = Directory(info.localDir);
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    }
+    final db = await _dbHelper.database;
+    await db.delete('installed_audio_bundles', where: 'class_id = ?', whereArgs: [classId]);
+    _emitAudioProgress(
+      classId,
+      const AudioBundleProgress(status: AudioBundleStatus.notDownloaded, message: 'Removed'),
+    );
   }
 }

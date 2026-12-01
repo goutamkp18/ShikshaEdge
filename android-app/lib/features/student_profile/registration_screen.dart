@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/localization/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/classroom/classroom_service.dart';
 import '../../shared/providers/app_providers.dart';
@@ -16,16 +15,32 @@ class RegistrationScreen extends ConsumerStatefulWidget {
 class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _codeController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  final _schoolNameController = TextEditingController();
+  final _schoolAddressController = TextEditingController();
+  final _districtController = TextEditingController();
+  final _stateController = TextEditingController();
 
+  bool _isSignInMode = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  bool _isLoading = false;
+  String? _selectedClassId; // 'class_3' .. 'class_7'
   String _selectedLanguage = 'en';
   String _selectedAvatar = 'avatar_owl';
-  bool _isLoading = false;
-  bool _isVerifying = false;
+  String? _errorMessage;
 
-  ClassroomVerificationResult? _verificationResult;
+  static const List<Map<String, String>> _grades = [
+    {'id': 'class_3', 'label': 'Grade 3'},
+    {'id': 'class_4', 'label': 'Grade 4'},
+    {'id': 'class_5', 'label': 'Grade 5'},
+    {'id': 'class_6', 'label': 'Grade 6'},
+    {'id': 'class_7', 'label': 'Grade 7'},
+  ];
 
-  final List<Map<String, String>> _avatars = const [
+  static const List<Map<String, String>> _avatars = [
     {'id': 'avatar_owl', 'label': '🦉 Wise Owl'},
     {'id': 'avatar_lion', 'label': '🦁 Brave Lion'},
     {'id': 'avatar_elephant', 'label': '🐘 Strong Elephant'},
@@ -34,43 +49,56 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     {'id': 'avatar_star', 'label': '🌟 Bright Star'},
   ];
 
-  Future<void> _verifyClassroom() async {
-    final rawCode = _codeController.text.trim();
-    if (rawCode.isEmpty) {
-      setState(() {
-        _verificationResult = ClassroomVerificationResult(
-          valid: false,
-          normalizedCode: '',
-          errorMessage: 'Please enter your teacher\'s classroom code.',
-        );
-      });
-      return;
+  bool get _areRequiredFieldsFilled {
+    final phoneOk = ClassroomService.normalizeIndianPhone(_phoneController.text) != null;
+    final passOk = _passwordController.text.length >= 6;
+    if (_isSignInMode) {
+      return phoneOk && passOk;
     }
+    return _nameController.text.trim().isNotEmpty &&
+        phoneOk &&
+        passOk &&
+        _confirmPasswordController.text == _passwordController.text &&
+        _schoolNameController.text.trim().isNotEmpty &&
+        _schoolAddressController.text.trim().isNotEmpty &&
+        _districtController.text.trim().isNotEmpty &&
+        _stateController.text.trim().isNotEmpty &&
+        _selectedClassId != null;
+  }
 
-    setState(() {
-      _isVerifying = true;
-      _verificationResult = null;
-    });
-
-    final classroomService = ref.read(classroomServiceProvider);
-    final res = await classroomService.verifyClassroomCode(rawCode);
-
-    if (!mounted) return;
-    setState(() {
-      _isVerifying = false;
-      _verificationResult = res;
-    });
+  InputDecoration _inputDecoration({
+    required String hint,
+    required IconData icon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: Colors.white,
+      prefixIcon: Icon(icon),
+      suffixIcon: suffixIcon,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.primaryIndigo, width: 2),
+      ),
+    );
   }
 
   Future<void> _submit() async {
+    if (_isLoading) return;
+    setState(() => _errorMessage = null);
+
     if (!_formKey.currentState!.validate()) return;
-    if (_verificationResult == null || !_verificationResult!.valid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please verify a valid classroom code before continuing.'),
-          backgroundColor: AppColors.errorRed,
-        ),
-      );
+    if (!_isSignInMode && _selectedClassId == null) {
+      setState(() => _errorMessage = 'Please select your academic grade (Grades 3–7).');
       return;
     }
 
@@ -78,12 +106,34 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
 
     try {
       final classroomService = ref.read(classroomServiceProvider);
-      await classroomService.registerAndEnrollStudent(
-        name: _nameController.text,
-        verifiedCode: _verificationResult!.normalizedCode,
-        preferredLanguage: _selectedLanguage,
-        avatarId: _selectedAvatar,
-      );
+      if (_isSignInMode) {
+        await classroomService.signInStudentWithPhone(
+          phoneNumber: _phoneController.text,
+          password: _passwordController.text,
+        );
+      } else {
+        final result = await classroomService.registerStudentWithPhone(
+          fullName: _nameController.text,
+          phoneNumber: _phoneController.text,
+          password: _passwordController.text,
+          schoolName: _schoolNameController.text,
+          schoolAddress: _schoolAddressController.text,
+          district: _districtController.text,
+          state: _stateController.text,
+          classId: _selectedClassId!,
+          preferredLanguage: _selectedLanguage,
+          avatarId: _selectedAvatar,
+        );
+
+        if (result.requiresOtpVerification) {
+          if (!mounted) return;
+          final verified = await _showOtpDialog(result.normalizedPhone);
+          if (!verified) {
+            if (mounted) setState(() => _isLoading = false);
+            return;
+          }
+        }
+      }
 
       ref.read(localeProvider.notifier).setLocale(_selectedLanguage);
       ref.read(activeViewClassIdProvider.notifier).state = null;
@@ -93,49 +143,138 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
       context.go('/home');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: AppColors.errorRed,
-        ),
-      );
+      setState(() {
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      });
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  Future<bool> _showOtpDialog(String normalizedPhone) async {
+    final otpController = TextEditingController();
+    String? otpError;
+    bool verifying = false;
+
+    final verified = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Verify Phone Number'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter the verification code sent to $normalizedPhone.',
+                style: const TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: otpController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  hintText: '6-digit OTP',
+                  errorText: otpError,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: verifying ? null : () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(minimumSize: const Size(0, 42)),
+              onPressed: verifying
+                  ? null
+                  : () async {
+                      if (otpController.text.trim().length < 4) {
+                        setDialogState(() => otpError = 'Enter the OTP code');
+                        return;
+                      }
+                      setDialogState(() {
+                        verifying = true;
+                        otpError = null;
+                      });
+                      try {
+                        await ref.read(classroomServiceProvider).verifyPhoneOtpAndCreateProfile(
+                              normalizedPhone: normalizedPhone,
+                              otpCode: otpController.text,
+                              fullName: _nameController.text,
+                              schoolName: _schoolNameController.text,
+                              schoolAddress: _schoolAddressController.text,
+                              district: _districtController.text,
+                              state: _stateController.text,
+                              classId: _selectedClassId!,
+                              preferredLanguage: _selectedLanguage,
+                              avatarId: _selectedAvatar,
+                            );
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } catch (e) {
+                        setDialogState(() {
+                          verifying = false;
+                          otpError = e.toString().replaceFirst('Exception: ', '');
+                        });
+                      }
+                    },
+              child: verifying
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : const Text('Verify'),
+            ),
+          ],
+        ),
+      ),
+    );
+    otpController.dispose();
+    return verified == true;
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
-    _codeController.dispose();
+    _phoneController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    _schoolNameController.dispose();
+    _schoolAddressController.dispose();
+    _districtController.dispose();
+    _stateController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context);
-    final isVerified = _verificationResult?.valid == true;
-    final canSubmit = !_isLoading && !_isVerifying && isVerified && _nameController.text.trim().isNotEmpty;
-
     return Scaffold(
       appBar: AppBar(
-        title: Text(loc.translate('create_profile')),
+        title: Text(_isSignInMode ? 'Student Sign In' : 'Student Registration'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(20),
           child: Form(
             key: _formKey,
+            onChanged: () => setState(() {}),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Info banner
+                // Mode Toggle Banner
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryIndigo.withOpacity(0.08),
+                    color: AppColors.primaryIndigo.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.primaryIndigo.withOpacity(0.2)),
+                    border: Border.all(
+                      color: AppColors.primaryIndigo.withValues(alpha: 0.2),
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -143,229 +282,371 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Enter your teacher\'s classroom code. Your academic class (Classes 3–7) is assigned automatically.',
+                          _isSignInMode
+                              ? 'Sign in with your registered phone number and password.'
+                              : 'Create your student account. After login, enter your teacher\'s classroom code on the dashboard to request access.',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.primaryIndigo.withOpacity(0.9),
+                            color: AppColors.primaryIndigo.withValues(alpha: 0.9),
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
-                // Name field
-                Text(
-                  loc.translate('student_name'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Center(child: Text('Register')),
+                        selected: !_isSignInMode,
+                        onSelected: (_) => setState(() {
+                          _isSignInMode = false;
+                          _errorMessage = null;
+                        }),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Center(child: Text('Sign In')),
+                        selected: _isSignInMode,
+                        onSelected: (_) => setState(() {
+                          _isSignInMode = true;
+                          _errorMessage = null;
+                        }),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 20),
+
+                const Text(
+                  'Personal Information',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primaryIndigo,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                if (!_isSignInMode) ...[
+                  const Text('Full Name *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _nameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: _inputDecoration(
+                      hint: 'Enter your full name',
+                      icon: Icons.person_outline_rounded,
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return 'Full name is required';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                ],
+
+                const Text('Phone Number *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                const SizedBox(height: 6),
                 TextFormField(
-                  controller: _nameController,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: loc.translate('enter_name'),
-                    filled: true,
-                    fillColor: Colors.white,
-                    prefixIcon: const Icon(Icons.person_outline_rounded),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: _inputDecoration(
+                    hint: '10-digit mobile number (+91)',
+                    icon: Icons.phone_android_rounded,
                   ),
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) {
-                      return 'Please enter student name';
+                      return 'Phone number is required';
+                    }
+                    if (ClassroomService.normalizeIndianPhone(val) == null) {
+                      return 'Enter a valid 10-digit Indian mobile number';
                     }
                     return null;
                   },
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 14),
 
-                // Mandatory Classroom Code + Verify Button
-                const Text(
-                  'Classroom Code *',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                const Text('Password *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _passwordController,
+                  obscureText: _obscurePassword,
+                  decoration: _inputDecoration(
+                    hint: 'Minimum 6 characters',
+                    icon: Icons.lock_outline_rounded,
+                    suffixIcon: IconButton(
+                      icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
+                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    ),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.isEmpty) {
+                      return 'Password is required';
+                    }
+                    if (val.length < 6) {
+                      return 'Password must be at least 6 characters';
+                    }
+                    return null;
+                  },
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _codeController,
-                        textCapitalization: TextCapitalization.characters,
-                        onChanged: (_) {
-                          if (_verificationResult != null) {
-                            setState(() => _verificationResult = null);
-                          }
-                        },
-                        decoration: InputDecoration(
-                          hintText: 'e.g. KA-CLS5-A',
-                          filled: true,
-                          fillColor: Colors.white,
-                          prefixIcon: const Icon(Icons.qr_code_rounded),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                          ),
-                        ),
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return 'Classroom code is required';
-                          }
-                          return null;
-                        },
+                const SizedBox(height: 14),
+
+                if (!_isSignInMode) ...[
+                  const Text('Confirm Password *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _confirmPasswordController,
+                    obscureText: _obscureConfirmPassword,
+                    decoration: _inputDecoration(
+                      hint: 'Re-enter your password',
+                      icon: Icons.lock_reset_rounded,
+                      suffixIcon: IconButton(
+                        icon: Icon(_obscureConfirmPassword ? Icons.visibility_off : Icons.visibility),
+                        onPressed: () =>
+                            setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      height: 54,
-                      child: ElevatedButton(
-                        onPressed: _isVerifying ? null : _verifyClassroom,
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                        child: _isVerifying
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                              )
-                            : const Text('Verify\nClassroom', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                  ],
-                ),
+                    validator: (val) {
+                      if (val == null || val.isEmpty) {
+                        return 'Please confirm your password';
+                      }
+                      if (val != _passwordController.text) {
+                        return 'Passwords do not match';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 24),
 
-                // Classroom Verification Status Card
-                if (_verificationResult != null) ...[
+                  const Text(
+                    'School Information',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryIndigo,
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: isVerified ? const Color(0xFFF0FDF4) : const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: isVerified ? AppColors.successGreen : AppColors.errorRed,
-                      ),
+
+                  const Text('School Name *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _schoolNameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: _inputDecoration(
+                      hint: 'Enter your school name',
+                      icon: Icons.account_balance_rounded,
                     ),
-                    child: isVerified
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(Icons.verified_rounded, color: AppColors.successGreen, size: 20),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Classroom Verified',
-                                    style: TextStyle(fontWeight: FontWeight.w800, color: Colors.green.shade800),
-                                  ),
-                                ],
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return 'School name is required';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+
+                  const Text('School Address / Location *',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _schoolAddressController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: _inputDecoration(
+                      hint: 'Village, town, or school locality',
+                      icon: Icons.location_on_outlined,
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return 'School address is required';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('District *',
+                                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _districtController,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: _inputDecoration(
+                                hint: 'District',
+                                icon: Icons.map_outlined,
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Classroom: ${_verificationResult!.classroomName ?? _verificationResult!.normalizedCode}',
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                              validator: (val) =>
+                                  (val == null || val.trim().isEmpty) ? 'Required' : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('State *',
+                                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _stateController,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: _inputDecoration(
+                                hint: 'State',
+                                icon: Icons.flag_outlined,
                               ),
-                              Text(
-                                'Assigned Class: ${_verificationResult!.classId!.toUpperCase().replaceAll('_', ' ')}${_verificationResult!.section != null && _verificationResult!.section!.isNotEmpty ? ' • Section ${_verificationResult!.section}' : ''}',
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primaryIndigo),
-                              ),
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              const Icon(Icons.error_outline_rounded, color: AppColors.errorRed, size: 20),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _verificationResult!.errorMessage ?? 'Invalid classroom code.',
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.errorRed),
-                                ),
-                              ),
-                            ],
+                              validator: (val) =>
+                                  (val == null || val.trim().isEmpty) ? 'Required' : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  const Text('Academic Grade *',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Select one grade (Grades 3–7 supported).',
+                    style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: _grades.map((g) {
+                      final isSelected = _selectedClassId == g['id'];
+                      return ChoiceChip(
+                        label: Text(
+                          g['label']!,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: isSelected ? Colors.white : AppColors.primaryText,
                           ),
+                        ),
+                        selected: isSelected,
+                        selectedColor: AppColors.primaryIndigo,
+                        backgroundColor: Colors.white,
+                        side: BorderSide(
+                          color: isSelected ? AppColors.primaryIndigo : const Color(0xFFCBD5E1),
+                        ),
+                        onSelected: (_) => setState(() => _selectedClassId = g['id']),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 22),
+
+                  const Text(
+                    'Preferred Language',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      _buildLanguageChip('en', 'English'),
+                      const SizedBox(width: 10),
+                      _buildLanguageChip('kn', 'ಕನ್ನಡ'),
+                      const SizedBox(width: 10),
+                      _buildLanguageChip('hi', 'हिन्दी'),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  const Text(
+                    'Choose Avatar',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: _avatars.map((av) {
+                      final isSelected = _selectedAvatar == av['id'];
+                      return InkWell(
+                        onTap: () => setState(() => _selectedAvatar = av['id']!),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.primaryIndigo.withValues(alpha: 0.12)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isSelected ? AppColors.primaryIndigo : const Color(0xFFE2E8F0),
+                              width: isSelected ? 2 : 1,
+                            ),
+                          ),
+                          child: Text(
+                            av['label']!,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                              color: isSelected ? AppColors.primaryIndigo : AppColors.primaryText,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ],
-                const SizedBox(height: 20),
 
-                // Preferred Language
-                Text(
-                  loc.translate('select_language'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    _buildLanguageChip('en', 'English'),
-                    const SizedBox(width: 10),
-                    _buildLanguageChip('kn', 'ಕನ್ನಡ'),
-                    const SizedBox(width: 10),
-                    _buildLanguageChip('hi', 'हिन्दी'),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // Avatar Selection
-                Text(
-                  loc.translate('select_avatar'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: _avatars.map((av) {
-                    final isSelected = _selectedAvatar == av['id'];
-                    return InkWell(
-                      onTap: () => setState(() => _selectedAvatar = av['id']!),
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: isSelected ? AppColors.primaryIndigo.withOpacity(0.12) : Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isSelected ? AppColors.primaryIndigo : const Color(0xFFE2E8F0),
-                            width: isSelected ? 2 : 1,
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.errorRed),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline_rounded, color: AppColors.errorRed, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _errorMessage!,
+                            style: const TextStyle(
+                              color: AppColors.errorRed,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                        child: Text(
-                          av['label']!,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                            color: isSelected ? AppColors.primaryIndigo : AppColors.primaryText,
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 32),
+                      ],
+                    ),
+                  ),
+                ],
 
-                // Submit Button (Disabled until classroom is verified)
+                const SizedBox(height: 24),
                 ElevatedButton(
-                  onPressed: canSubmit ? _submit : null,
+                  onPressed: (!_isLoading && _areRequiredFieldsFilled) ? _submit : null,
                   child: _isLoading
                       ? const SizedBox(
                           width: 24,
                           height: 24,
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
-                      : Text(loc.translate('save_profile')),
+                      : Text(_isSignInMode ? 'Sign In' : 'Create Student Account'),
                 ),
               ],
             ),

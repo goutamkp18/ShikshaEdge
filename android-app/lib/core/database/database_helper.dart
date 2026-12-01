@@ -21,7 +21,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 3,
+      version: 5,
       onConfigure: _onConfigure,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
@@ -70,6 +70,46 @@ class DatabaseHelper {
       await db.execute('ALTER TABLE questions ADD COLUMN hint_hi TEXT');
       await db.execute('ALTER TABLE question_options ADD COLUMN option_text_hi TEXT');
     }
+    if (oldVersion < 4) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS installed_audio_bundles (
+          class_id TEXT PRIMARY KEY,
+          bundle_id TEXT NOT NULL,
+          version TEXT NOT NULL,
+          compatible_curriculum_version TEXT NOT NULL,
+          sha256_hash TEXT NOT NULL,
+          file_size_bytes INTEGER NOT NULL,
+          extracted_size_bytes INTEGER NOT NULL DEFAULT 0,
+          audio_count INTEGER NOT NULL DEFAULT 0,
+          local_dir TEXT NOT NULL,
+          installed_at TEXT NOT NULL
+        )
+      ''');
+    }
+    if (oldVersion < 5) {
+      // Safe additive v2.3 migrations: student personal/school fields + local join request cache
+      await db.execute('ALTER TABLE students ADD COLUMN phone_number TEXT');
+      await db.execute('ALTER TABLE students ADD COLUMN school_name TEXT');
+      await db.execute('ALTER TABLE students ADD COLUMN school_address TEXT');
+      await db.execute('ALTER TABLE students ADD COLUMN district TEXT');
+      await db.execute('ALTER TABLE students ADD COLUMN state TEXT');
+      await db.execute('ALTER TABLE students ADD COLUMN updated_at TEXT');
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS classroom_join_requests (
+          request_id TEXT PRIMARY KEY,
+          student_id TEXT NOT NULL,
+          classroom_id TEXT NOT NULL,
+          classroom_name TEXT NOT NULL,
+          class_id TEXT NOT NULL,
+          section TEXT,
+          code TEXT NOT NULL,
+          status TEXT NOT NULL,
+          requested_at TEXT NOT NULL,
+          reviewed_at TEXT,
+          rejection_reason TEXT
+        )
+      ''');
+    }
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -86,12 +126,34 @@ class DatabaseHelper {
         class_id TEXT NOT NULL,
         preferred_language TEXT NOT NULL,
         avatar_id TEXT NOT NULL,
+        phone_number TEXT,
+        school_name TEXT,
+        school_address TEXT,
+        district TEXT,
+        state TEXT,
         classroom_code TEXT,
         classroom_id TEXT,
         classroom_name TEXT,
         classroom_section TEXT,
         created_at TEXT NOT NULL,
-        last_active_at TEXT NOT NULL
+        last_active_at TEXT NOT NULL,
+        updated_at TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS classroom_join_requests (
+        request_id TEXT PRIMARY KEY,
+        student_id TEXT NOT NULL,
+        classroom_id TEXT NOT NULL,
+        classroom_name TEXT NOT NULL,
+        class_id TEXT NOT NULL,
+        section TEXT,
+        code TEXT NOT NULL,
+        status TEXT NOT NULL,
+        requested_at TEXT NOT NULL,
+        reviewed_at TEXT,
+        rejection_reason TEXT
       )
     ''');
 
@@ -332,6 +394,22 @@ class DatabaseHelper {
         curriculum_coverage TEXT NOT NULL,
         included_subjects TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'installed',
+        installed_at TEXT NOT NULL
+      )
+    ''');
+
+    // 18. installed_audio_bundles (optional offline audio lectures)
+    await db.execute('''
+      CREATE TABLE installed_audio_bundles (
+        class_id TEXT PRIMARY KEY,
+        bundle_id TEXT NOT NULL,
+        version TEXT NOT NULL,
+        compatible_curriculum_version TEXT NOT NULL,
+        sha256_hash TEXT NOT NULL,
+        file_size_bytes INTEGER NOT NULL,
+        extracted_size_bytes INTEGER NOT NULL DEFAULT 0,
+        audio_count INTEGER NOT NULL DEFAULT 0,
+        local_dir TEXT NOT NULL,
         installed_at TEXT NOT NULL
       )
     ''');

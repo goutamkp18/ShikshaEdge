@@ -15,6 +15,8 @@ class ContentPacksScreen extends ConsumerStatefulWidget {
 class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
   List<BundleCatalogItem> _catalogue = [];
   Map<String, InstalledBundleInfo> _installed = {};
+  List<AudioBundleCatalogItem> _audioCatalogue = [];
+  Map<String, InstalledAudioBundleInfo> _installedAudio = {};
   bool _isLoading = true;
   String? _catalogError;
 
@@ -29,6 +31,17 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
   }
 
   Future<void> _loadData() async {
+    final student = ref.read(activeStudentProvider).value;
+    if (student == null || !student.hasApprovedClassroom) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _catalogError = null;
+        });
+      }
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _catalogError = null;
@@ -36,11 +49,14 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
 
     final manager = ref.read(bundleManagerServiceProvider);
     final installedMap = await manager.getInstalledBundlesMap();
+    final installedAudioMap = await manager.getInstalledAudioBundlesMap();
 
     List<BundleCatalogItem> catalogue = [];
+    List<AudioBundleCatalogItem> audioCatalogue = [];
     String? catErr;
     try {
       catalogue = await manager.fetchPublishedCatalogue();
+      audioCatalogue = await manager.fetchPublishedAudioCatalogue();
     } catch (e) {
       catErr = e.toString().replaceFirst('Exception: ', '');
     }
@@ -48,7 +64,9 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
     if (!mounted) return;
     setState(() {
       _installed = installedMap;
+      _installedAudio = installedAudioMap;
       _catalogue = catalogue;
+      _audioCatalogue = audioCatalogue;
       _catalogError = catErr;
       _isLoading = false;
     });
@@ -110,6 +128,56 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
     );
   }
 
+  Future<void> _downloadAudioBundle(AudioBundleCatalogItem item) async {
+    try {
+      await ref.read(bundleManagerServiceProvider).downloadAndInstallAudioBundle(item);
+      await _loadData();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${item.classId.toUpperCase().replaceAll('_', ' ')} offline audio lectures installed!'),
+          backgroundColor: AppColors.successGreen,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmRemoveAudio(String classId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove Offline Audio?', style: TextStyle(fontWeight: FontWeight.w800)),
+        content: const Text(
+          'Remove offline audio lectures? Your chapters, quizzes and learning progress will not be deleted. You can download the audio again later.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.errorRed),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove Audio'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await ref.read(bundleManagerServiceProvider).removeAudioBundle(classId);
+      await _loadData();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Offline audio removed. Chapters, quizzes and progress preserved.')),
+      );
+    }
+  }
+
   String _formatBytes(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
@@ -119,13 +187,55 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
   @override
   Widget build(BuildContext context) {
     final student = ref.watch(activeStudentProvider).value;
+    final isApproved = student?.hasApprovedClassroom == true;
     final primaryClassId = student?.classId ?? 'class_6';
 
-    final allClassIds = ['class_3', 'class_4', 'class_5', 'class_6', 'class_7'];
+    if (!isApproved) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Download Learning Materials')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFF59E0B)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.lock_outline_rounded, size: 44, color: Color(0xFFD97706)),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Teacher Approval Required',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Enter your teacher\'s classroom code on the dashboard. Once your teacher approves your request, your grade\'s curriculum and optional audio bundles will unlock here.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: AppColors.secondaryText, height: 1.4),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Back to Dashboard'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final allClassIds = [primaryClassId];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Explore Classes & Bundles'),
+        title: const Text('Download Learning Materials'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -345,6 +455,12 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
                               ],
                             ],
                           ),
+                          const Divider(height: 22),
+                          _buildOptionalAudioSection(
+                            classId: classId,
+                            isPrimary: isPrimary,
+                            hasCurriculum: installed != null,
+                          ),
                         ],
                       ),
                     );
@@ -385,6 +501,152 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildOptionalAudioSection({
+    required String classId,
+    required bool isPrimary,
+    required bool hasCurriculum,
+  }) {
+    final manager = ref.watch(bundleManagerServiceProvider);
+    final installedAudio = _installedAudio[classId];
+    final audioCat = _audioCatalogue.where((a) => a.classId == classId).firstOrNull;
+    final hasUpdate = installedAudio != null && audioCat != null && installedAudio.version != audioCat.version;
+
+    return ValueListenableBuilder<Map<String, AudioBundleProgress>>(
+      valueListenable: manager.audioProgressNotifier,
+      builder: (context, progressMap, _) {
+        final prog = progressMap[classId];
+        final isDownloading = prog != null &&
+            (prog.status == AudioBundleStatus.downloading ||
+                prog.status == AudioBundleStatus.verifying ||
+                prog.status == AudioBundleStatus.installing);
+
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.headphones_rounded, size: 18, color: AppColors.primaryIndigo),
+                  const SizedBox(width: 6),
+                  const Expanded(
+                    child: Text(
+                      'OFFLINE AUDIO LECTURES',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.4),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: installedAudio != null ? const Color(0xFFF0FDF4) : const Color(0xFFEEF2FF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      installedAudio != null ? 'Offline Ready' : 'Optional',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: installedAudio != null ? AppColors.successGreen : AppColors.primaryIndigo,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              if (installedAudio != null) ...[
+                Text(
+                  '${installedAudio.audioCount} revision lectures • English | ಕನ್ನಡ | हिन्दी • v${installedAudio.version} (${_formatBytes(installedAudio.extractedSizeBytes > 0 ? installedAudio.extractedSizeBytes : installedAudio.fileSizeBytes)})',
+                  style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                ),
+              ] else if (audioCat != null) ...[
+                Text(
+                  '${audioCat.audioCount} revision lectures • English | ಕನ್ನಡ | हिन्दी\nDownload: ${_formatBytes(audioCat.fileSizeBytes)} • Storage: ${_formatBytes(audioCat.extractedSizeBytes)}',
+                  style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                ),
+              ] else ...[
+                const Text(
+                  'Optional English, Kannada & Hindi chapter lectures.',
+                  style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                ),
+              ],
+              if (isDownloading) ...[
+                const SizedBox(height: 8),
+                LinearProgressIndicator(value: prog.progress > 0 ? prog.progress : null),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${prog.message} (${_formatBytes(prog.downloadedBytes)} / ${_formatBytes(prog.totalBytes)})',
+                        style: const TextStyle(fontSize: 11, color: AppColors.primaryIndigo),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => manager.cancelAudioDownload(classId),
+                      child: const Text('Cancel', style: TextStyle(fontSize: 11)),
+                    ),
+                  ],
+                ),
+              ] else ...[
+                if (prog?.status == AudioBundleStatus.failed && prog?.error != null) ...[
+                  const SizedBox(height: 6),
+                  Text(prog!.error!, style: const TextStyle(fontSize: 11, color: AppColors.errorRed)),
+                ],
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    if (installedAudio != null) ...[
+                      if (hasUpdate)
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () => _downloadAudioBundle(audioCat),
+                            child: const Text('Update Audio', style: TextStyle(fontSize: 12)),
+                          ),
+                        ),
+                      if (hasUpdate) const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _confirmRemoveAudio(classId),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                        label: const Text('Remove Audio', style: TextStyle(fontSize: 12)),
+                      ),
+                    ] else if (audioCat != null) ...[
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _downloadAudioBundle(audioCat),
+                          icon: Icon(
+                            prog?.status == AudioBundleStatus.failed ? Icons.refresh_rounded : Icons.download_rounded,
+                            size: 16,
+                          ),
+                          label: Text(
+                            prog?.status == AudioBundleStatus.failed ? 'Retry Audio' : 'Download Audio Bundle',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                      if (isPrimary && hasCurriculum) ...[
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: () => context.go('/home'),
+                          child: const Text('Skip for Now', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

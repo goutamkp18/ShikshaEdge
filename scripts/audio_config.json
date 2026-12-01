@@ -2,7 +2,8 @@
   "sponsor": "ElevenLabs",
   "total_credits_available": 132000,
   "min_reserve_percent": 10.0,
-  "output_format": "mp3_44100_128",
+  "output_format": "mp3_44100_64",
+  "fallback_output_format": "mp3_44100_128",
   "output_root": "audio",
   "scripts_root": "narration_scripts/revision_lectures",
   "languages": {

@@ -239,16 +239,18 @@ class SyncService {
     final isOnline = await _connectivity.checkIsOnline();
 
     final db = await _dbHelper.database;
-    bool activeHasClassroom = true;
+    bool activeHasClassroom = false;
     final stu = await db.query(
       'students',
-      columns: ['classroom_code'],
-      where: 'is_active = 1',
+      columns: ['classroom_code', 'classroom_id'],
+      orderBy: 'last_active_at DESC',
       limit: 1,
     );
     if (stu.isNotEmpty) {
       final code = stu.first['classroom_code'] as String?;
-      activeHasClassroom = code != null && code.trim().isNotEmpty;
+      final cid = stu.first['classroom_id'] as String?;
+      activeHasClassroom = (code != null && code.trim().isNotEmpty) ||
+          (cid != null && cid.trim().isNotEmpty);
     }
 
     final url = await AppConfig.getSavedSupabaseUrl();

@@ -13,6 +13,7 @@ import '../../features/revision/revision_viewer_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/student_profile/registration_screen.dart';
 import '../../features/subjects/subject_topics_screen.dart';
+import '../../features/teacher/teacher_join_requests_screen.dart';
 import '../../models/models.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -136,6 +137,11 @@ final GoRouter appRouter = GoRouter(
       path: '/content-packs',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const ContentPacksScreen(),
+    ),
+    GoRoute(
+      path: '/teacher-requests',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const TeacherJoinRequestsScreen(),
     ),
     GoRoute(
       path: '/revision',
