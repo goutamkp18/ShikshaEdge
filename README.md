@@ -185,7 +185,7 @@ Built with ❤️ by **TEAMAPEX** for **wHACKiest 2026**.
 <!-- BROWNIE:AUTO-SUMMARY:START -->
 ### Personalized Project Summary (Auto-Generated)
 
-ShikshaEdge is an edtech mobile application built with Flutter and Dart, powered by a Python and PostgreSQL backend. Developed by TEAMAPEX, the platform delivers scalable and accessible digital learning experiences.
+ShikshaEdge is an edtech mobile application developed by TEAMAPEX using Flutter and Dart for cross-platform frontend delivery. It relies on a Python backend integrated with a PostgreSQL database to manage educational data, user workflows, and scalable service operations.
 
 - **Repository Category**: `edtech_mobile`
 - **Detected Stack**: Flutter / Dart, Python, PostgreSQL / SQL
@@ -206,14 +206,14 @@ ShikshaEdge is an edtech mobile application built with Flutter and Dart, powered
 <!-- BROWNIE:RECENT-CHANGES:START -->
 ### Recent wHACKiest Categorized Changes
 
+- `b240c16` **`blueprint`**: Refactor dashboard data loading and snapshot management
+- `dbf95a3` **`polish`**: Increase font size for classroom join header text
+- `3d6abda` **`polish`**: Update classroom card font size and spacing
+- `29448e5` **`scribble`**: update personalized README [skip ci]
 - `bba8c0f` **`polish`**: Adjust spacing in classroom code dialog
 - `b3dd402` **`scribble`**: update personalized README [skip ci]
 - `fe1ea10` **`whack`**: add username auth, private storage, and security patch
 - `4477b26` **`scribble`**: update personalized README [skip ci]
 - `132c14a` **`whack`**: add optional audio, phone registration, and approval
 - `76811a8` **`scribble`**: update documentation and project problem statement
-- `2054e0a` docs(readme): auto-update project summary [skip ci]
-- `b2b02ca` feat(brownie): add demo classrooms, audio pipeline, and Brownie tools
-- `31fbabf` ShikshaEdge 2.1: mandatory classroom enrollment, trilingual adaptive quizzes, v1.1.0 bundles, and sync metrics
-- `3b0d5cd` feat(diagnostics): add live on-device sync diagnostics viewer and timestamped logging
 <!-- BROWNIE:RECENT-CHANGES:END -->
