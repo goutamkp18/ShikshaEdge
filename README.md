@@ -185,16 +185,17 @@ Built with ❤️ by **TEAMAPEX** for **wHACKiest 2026**.
 <!-- BROWNIE:AUTO-SUMMARY:START -->
 ### Project Overview (Auto-Generated)
 
-**ShikshaEdge** is powered by **Flutter / Dart, Python, PostgreSQL / SQL**. Top-level modules: `android-app/`, `audio/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tmp_extract/`, `tmp_renders/`.
+**ShikshaEdge** is powered by **Flutter / Dart, Python, PostgreSQL / SQL**. Top-level modules: `android-app/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tools/`.
 
 - **Detected Stack**: Flutter / Dart, Python, PostgreSQL / SQL
-- **Key Directories**: `android-app/`, `audio/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tmp_extract/`, `tmp_renders/`, `tools/`
+- **Key Directories**: `android-app/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tools/`
 <!-- BROWNIE:AUTO-SUMMARY:END -->
 
 
 <!-- BROWNIE:RECENT-CHANGES:START -->
 ### Recent Categorized Changes
 
+- `b2b02ca` **`feat(brownie)`**: add demo classrooms, audio pipeline, and Brownie tools
 - `31fbabf` ShikshaEdge 2.1: mandatory classroom enrollment, trilingual adaptive quizzes, v1.1.0 bundles, and sync metrics
 - `3b0d5cd` **`feat(diagnostics)`**: add live on-device sync diagnostics viewer and timestamped logging
 - `e042de4` **`fix(sync)`**: pre-sync offline student profiles before quiz attempts, normalize difficulty, and add PostgREST diagnostics
