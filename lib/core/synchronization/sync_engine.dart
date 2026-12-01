@@ -1,13 +1,15 @@
 import 'dart:convert';
 
+import 'package:shiksha_edge/core/analytics/classroom_analytics.dart';
 import 'package:shiksha_edge/core/connectivity/connectivity_service.dart';
 import 'package:shiksha_edge/core/constants/app_constants.dart';
 import 'package:shiksha_edge/core/local_database/local_database.dart';
 import 'package:shiksha_edge/core/secure_storage/secure_session_storage.dart';
 import 'package:shiksha_edge/data/remote/supabase_remote_datasource.dart';
 import 'package:shiksha_edge/models/classroom.dart';
-import 'package:shiksha_edge/models/qr_transfer.dart';
-import 'package:shiksha_edge/models/student_profile.dart';
+import 'package:shiksha_edge/models/classroom_join_request.dart';
+import 'package:shiksha_edge/models/qr_sync_payload.dart';
+import 'package:shiksha_edge/models/student_progress.dart';
 import 'package:shiksha_edge/models/sync_operation.dart';
 import 'package:shiksha_edge/models/teacher_profile.dart';
 
@@ -199,12 +201,10 @@ class SyncEngine {
     switch (op.entityType) {
       case SyncEntityType.classroom:
         return _syncClassroomOp(op, payload);
-      case SyncEntityType.student:
-        return _syncStudentOp(op, payload);
-      case SyncEntityType.classroomEnrollment:
-        return _syncEnrollmentOp(op, payload);
-      case SyncEntityType.qrTransfer:
-        return _syncQrTransferOp(op, payload);
+      case SyncEntityType.joinRequestReview:
+        return _syncJoinRequestReviewOp(op, payload);
+      case SyncEntityType.qrStudentSync:
+        return _syncQrStudentOp(op, payload);
     }
   }
 
@@ -232,7 +232,8 @@ class SyncEngine {
         await _localDb.updateSyncOperationStatus(
           id: op.id,
           status: QueueItemStatus.conflict,
-          errorDetails: 'Server record has newer version (${existingRemote.version} vs ${local.version}).',
+          errorDetails:
+              'Server record has newer version (${existingRemote.version} vs ${local.version}).',
           conflictServerJson: jsonEncode(existingRemote.toRemoteInsert()
             ..['version'] = existingRemote.version
             ..['updated_at'] = existingRemote.updatedAt.toIso8601String()
@@ -254,73 +255,61 @@ class SyncEngine {
     return _OpOutcome.synced;
   }
 
-  Future<_OpOutcome> _syncStudentOp(
+  Future<_OpOutcome> _syncJoinRequestReviewOp(
     SyncOperation op,
     Map<String, dynamic> payload,
   ) async {
-    final student = StudentProfile.fromJson(payload);
-    if (op.operationType == SyncOperationType.update) {
-      final existing = await _remote.fetchStudentById(student.id);
-      if (existing != null && existing.version > student.version) {
-        await _localDb.upsertStudent(
-          student.copyWith(syncStatus: RecordSyncStatus.conflict),
+    final requestId = payload['request_id'] as String;
+    final decision = payload['decision'] as String;
+    final rejectionReason = payload['rejection_reason'] as String?;
+
+    await _remote.reviewJoinRequest(
+      requestId: requestId,
+      decision: decision,
+      rejectionReason: rejectionReason,
+      operationId: op.id,
+    );
+
+    final existing = await _localDb.getJoinRequestsForTeacher(op.userId);
+    for (final req in existing) {
+      if (req.requestId == requestId) {
+        await _localDb.upsertJoinRequest(
+          op.userId,
+          req.copyWith(
+            status: JoinRequestStatus.fromString(decision),
+            rejectionReason: rejectionReason,
+            reviewedAt: DateTime.now().toUtc(),
+            syncStatus: RecordSyncStatus.synced,
+            pendingOperationId: null,
+          ),
         );
-        await _localDb.updateSyncOperationStatus(
-          id: op.id,
-          status: QueueItemStatus.conflict,
-          errorDetails: 'Student record changed on server.',
-          conflictServerJson: jsonEncode(existing.toRemoteUpsert()
-            ..['version'] = existing.version
-            ..['updated_at'] = existing.updatedAt.toIso8601String()
-            ..['created_at'] = existing.createdAt.toIso8601String()),
-        );
-        return _OpOutcome.conflict;
+        break;
       }
     }
 
-    final saved = await _remote.upsertStudent(student);
-    await _localDb.upsertStudent(
-      saved.copyWith(syncStatus: RecordSyncStatus.synced),
-    );
     return _OpOutcome.synced;
   }
 
-  Future<_OpOutcome> _syncEnrollmentOp(
+  Future<_OpOutcome> _syncQrStudentOp(
     SyncOperation op,
     Map<String, dynamic> payload,
   ) async {
-    final classroomId = payload['classroom_id'] as String;
-    final studentId = payload['student_id'] as String;
-    final status = (payload['status'] as String?) ?? 'active';
-    await _remote.upsertClassroomEnrollment(
-      id: op.recordId,
-      classroomId: classroomId,
-      studentId: studentId,
-      status: status,
-    );
-    await _localDb.upsertEnrollment(
-      id: op.recordId,
-      classroomId: classroomId,
-      studentId: studentId,
-      status: status,
-      syncStatus: RecordSyncStatus.synced,
-    );
-    return _OpOutcome.synced;
-  }
-
-  Future<_OpOutcome> _syncQrTransferOp(
-    SyncOperation op,
-    Map<String, dynamic> payload,
-  ) async {
-    final transfer = QrProgressTransfer.fromJson(payload);
-    final saved = await _remote.insertQrTransfer(transfer);
-    await _localDb.upsertQrTransfer(
-      saved.copyWith(
+    final syncId = (payload['sync_id'] ?? op.id).toString();
+    try {
+      await _remote.importStudentQrSyncBatch(payload);
+      await _localDb.markQrSyncOperationsSynced(
+        syncId: syncId,
         syncedAt: DateTime.now().toUtc(),
-        syncStatus: RecordSyncStatus.synced,
-      ),
-    );
-    return _OpOutcome.synced;
+      );
+      return _OpOutcome.synced;
+    } catch (e) {
+      await _localDb.updateQrSyncHistoryStatus(
+        syncId: syncId,
+        status: QrSyncTransferStatus.failed,
+        errorDetails: e.toString(),
+      );
+      rethrow;
+    }
   }
 
   Future<void> _pullTeacherData(TeacherProfile profile) async {
@@ -333,32 +322,75 @@ class SyncEngine {
     await _localDb.mergeRemoteClassrooms(profile.id, remoteClassrooms);
 
     final classroomIds = remoteClassrooms.map((c) => c.id).toList();
-    if (classroomIds.isNotEmpty) {
-      final enrollments = await _remote.fetchEnrollmentsForClassrooms(classroomIds);
-      for (final e in enrollments) {
-        await _localDb.upsertEnrollment(
-          id: e['id'] as String,
-          classroomId: e['classroom_id'] as String,
-          studentId: e['student_id'] as String,
-          status: (e['status'] as String?) ?? 'active',
-          syncStatus: RecordSyncStatus.synced,
+    final enrollments = await _remote.fetchEnrollmentsForClassrooms(classroomIds);
+    await _localDb.replaceRemoteEnrollmentsForClassrooms(
+      classroomIds,
+      enrollments,
+    );
+
+    final activeStudentIds = enrollments
+        .where((e) => (e['status']?.toString() ?? 'active') == 'active')
+        .map((e) => e['student_id']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+
+    final approvedStudents = activeStudentIds.isNotEmpty
+        ? await _remote.fetchStudentsByIds(activeStudentIds)
+        : await _remote.fetchApprovedStudentsForTeacher(profile.id);
+
+    final attempts = activeStudentIds.isNotEmpty
+        ? await _remote.fetchAttemptsForStudents(activeStudentIds)
+        : const <StudentAttemptRecord>[];
+    if (attempts.isNotEmpty) {
+      await _localDb.upsertStudentAttempts(attempts);
+    }
+
+    // Group valid attempts by student to update local BKT mastery & topic mastery
+    final attemptsByStudent = <String, List<StudentAttemptRecord>>{};
+    for (final a in attempts) {
+      if (!ClassroomAnalyticsCalculator.isValidAcademicAttempt(a)) continue;
+      attemptsByStudent.putIfAbsent(a.studentId, () => []).add(a);
+    }
+
+    for (final student in approvedStudents) {
+      final studentAttempts = attemptsByStudent[student.id] ?? const [];
+      double? computedOverall = student.overallMastery;
+      if (studentAttempts.isNotEmpty) {
+        final summary = ClassroomAnalyticsCalculator.computeStudentAnalytics(
+          student: student,
+          studentAttempts: studentAttempts,
         );
+        if (summary.latestSkillMasteries.isNotEmpty) {
+          computedOverall = summary.latestSkillMasteries
+                  .map((m) => m.latestMastery)
+                  .reduce((a, b) => a + b) /
+              summary.latestSkillMasteries.length;
+          await _localDb.upsertTopicMasteries(
+            studentId: student.id,
+            classroomId: student.classroomId,
+            topics: summary.latestSkillMasteries
+                .map((m) => TopicMastery(
+                      topic: m.label,
+                      masteryProbability: m.latestMastery,
+                      attemptCount: m.attempts,
+                      correctCount: 0,
+                      lastAttemptAt: m.lastAttemptAt,
+                    ))
+                .toList(),
+          );
+        }
       }
-    }
-
-    final students = await _remote.fetchTeacherStudents(profile.id);
-    for (final student in students) {
       await _localDb.upsertStudent(
-        student.copyWith(syncStatus: RecordSyncStatus.synced),
+        student.copyWith(
+          overallMastery: computedOverall,
+          syncStatus: RecordSyncStatus.synced,
+        ),
       );
     }
 
-    final qrTransfers = await _remote.fetchTeacherQrTransfers(profile.id);
-    for (final transfer in qrTransfers) {
-      await _localDb.upsertQrTransfer(
-        transfer.copyWith(syncStatus: RecordSyncStatus.synced),
-      );
-    }
+    final joinRequests = await _remote.fetchTeacherJoinRequests();
+    await _localDb.mergeRemoteJoinRequests(profile.id, joinRequests);
   }
 
   Future<void> resolveConflictKeepLocal(SyncOperation op) async {
@@ -407,10 +439,6 @@ class SyncEngine {
         final serverClassroom = Classroom.fromJson(serverMap)
             .copyWith(syncStatus: RecordSyncStatus.synced);
         await _localDb.upsertClassroom(serverClassroom);
-      } else if (op.entityType == SyncEntityType.student) {
-        final serverStudent = StudentProfile.fromJson(serverMap)
-            .copyWith(syncStatus: RecordSyncStatus.synced);
-        await _localDb.upsertStudent(serverStudent);
       }
     }
     await _localDb.deleteSyncOperation(op.id);

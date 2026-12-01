@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shiksha_edge/core/connectivity/connectivity_service.dart';
 import 'package:shiksha_edge/features/teacher/classrooms/classrooms_tab.dart';
 import 'package:shiksha_edge/features/teacher/dashboard/teacher_dashboard_tab.dart';
+import 'package:shiksha_edge/features/teacher/join_requests/join_requests_tab.dart';
 import 'package:shiksha_edge/features/teacher/profile/teacher_profile_tab.dart';
-import 'package:shiksha_edge/features/teacher/qr_transfer/qr_transfers_tab.dart';
 import 'package:shiksha_edge/features/teacher/students/students_tab.dart';
 import 'package:shiksha_edge/repositories/auth_repository.dart';
 import 'package:shiksha_edge/repositories/teacher_repository.dart';
@@ -35,7 +35,7 @@ class _TeacherShellScreenState extends ConsumerState<TeacherShellScreen> {
       'ShikshaEdge',
       'Classrooms',
       'Students & BKT',
-      'QR Transfer',
+      'Join Requests',
       'Profile & Sync',
     ];
 
@@ -83,7 +83,7 @@ class _TeacherShellScreenState extends ConsumerState<TeacherShellScreen> {
           ),
           ClassroomsTab(teacherId: profile.id),
           StudentsTab(teacherId: profile.id),
-          QrTransfersTab(teacherId: profile.id),
+          JoinRequestsTab(teacherId: profile.id),
           TeacherProfileTab(profile: profile),
         ],
       ),
@@ -107,9 +107,9 @@ class _TeacherShellScreenState extends ConsumerState<TeacherShellScreen> {
             label: 'Students',
           ),
           NavigationDestination(
-            icon: Icon(Icons.qr_code_scanner_outlined),
-            selectedIcon: Icon(Icons.qr_code_scanner_rounded),
-            label: 'QR Scan',
+            icon: Icon(Icons.how_to_reg_outlined),
+            selectedIcon: Icon(Icons.how_to_reg_rounded),
+            label: 'Requests',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),

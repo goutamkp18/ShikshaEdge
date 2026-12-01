@@ -1,5 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:shiksha_edge/models/classroom.dart';
-import 'package:shiksha_edge/models/qr_transfer.dart';
+import 'package:shiksha_edge/models/classroom_join_request.dart';
 import 'package:shiksha_edge/models/school_info.dart';
 import 'package:shiksha_edge/models/student_profile.dart';
 import 'package:shiksha_edge/models/student_progress.dart';
@@ -14,7 +15,7 @@ class ApprovalEmailResult {
   });
 
   final TeacherProfile teacher;
-  final String emailStatus; // sent | already_sent | in_progress | failed
+  final String emailStatus;
   final String? emailError;
 }
 
@@ -47,8 +48,6 @@ class SupabaseRemoteDatasource {
     return _client.auth.refreshSession();
   }
 
-  /// Calls the `check-teacher-login-status` Edge Function when sign-in fails
-  /// (for example because unverified pending/rejected teachers have `email_confirm: false`).
   Future<String> checkTeacherLoginStatus(String email) async {
     try {
       final res = await _client.functions.invoke(
@@ -63,8 +62,6 @@ class SupabaseRemoteDatasource {
     return 'unknown';
   }
 
-  /// Registers a new teacher via the `register-teacher` Edge Function.
-  /// Stores status as `pending` and does NOT send an approval email.
   Future<void> registerTeacher({
     required String fullName,
     required String email,
@@ -138,7 +135,6 @@ class SupabaseRemoteDatasource {
     }
   }
 
-  /// Admin-only: approves teacher and triggers congratulations email via Edge Function.
   Future<ApprovalEmailResult> adminApproveTeacher(String teacherId) async {
     final res = await _client.functions.invoke(
       'admin-approve-teacher',
@@ -162,7 +158,6 @@ class SupabaseRemoteDatasource {
     );
   }
 
-  /// Admin-only: retries sending the approval email for an already-approved teacher.
   Future<ApprovalEmailResult> adminRetryApprovalEmail(String teacherId) async {
     final res = await _client.functions.invoke(
       'admin-approve-teacher',
@@ -183,7 +178,6 @@ class SupabaseRemoteDatasource {
     );
   }
 
-  /// Admin-only: rejects a teacher request via RPC (never sends approval email).
   Future<TeacherProfile> adminRejectTeacher({
     required String teacherId,
     String? reason,
@@ -273,16 +267,16 @@ class SupabaseRemoteDatasource {
     try {
       await _client.from('classrooms').delete().eq('id', classroomId);
     } catch (_) {
-      // Fallback to soft archive when dependent student records exist.
       await _client.from('classrooms').update({
         'status': 'archived',
+        'is_active': false,
         'archived_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', classroomId);
     }
   }
 
   // ---------------------------------------------------------------------------
-  // Students, Enrollments, BKT Mastery & QR Transfers
+  // Approved Classroom Memberships & Join Requests
   // ---------------------------------------------------------------------------
 
   Future<List<Map<String, dynamic>>> fetchEnrollmentsForClassrooms(
@@ -296,88 +290,138 @@ class SupabaseRemoteDatasource {
     return List<Map<String, dynamic>>.from(rows);
   }
 
-  Future<List<StudentProfile>> fetchTeacherStudents(String teacherId) async {
+  Future<List<StudentProfile>> fetchApprovedStudentsForTeacher(
+    String teacherId,
+  ) async {
     final rows = await _client
         .from('student_profiles')
         .select()
-        .order('full_name', ascending: true);
+        .order('created_at', ascending: false);
     return rows.map<StudentProfile>(StudentProfile.fromJson).toList();
   }
 
-  Future<StudentProfile?> fetchStudentById(String id) async {
-    final row = await _client
+  Future<List<StudentProfile>> fetchStudentsByIds(
+    List<String> studentIds,
+  ) async {
+    if (studentIds.isEmpty) return const [];
+    final rows = await _client
         .from('student_profiles')
         .select()
-        .eq('id', id)
-        .maybeSingle();
-    if (row == null) return null;
-    return StudentProfile.fromJson(row);
-  }
-
-  Future<StudentProfile> upsertStudent(StudentProfile student) async {
-    final row = await _client
-        .from('student_profiles')
-        .upsert(student.toRemoteUpsert(), onConflict: 'id')
-        .select()
-        .single();
-    return StudentProfile.fromJson(row);
-  }
-
-  Future<void> upsertClassroomEnrollment({
-    required String id,
-    required String classroomId,
-    required String studentId,
-    required String status,
-  }) async {
-    await _client.from('classroom_students').upsert(
-      {
-        'id': id,
-        'classroom_id': classroomId,
-        'student_id': studentId,
-        'status': status,
-      },
-      onConflict: 'classroom_id,student_id',
-    );
+        .inFilter('id', studentIds);
+    return rows.map<StudentProfile>(StudentProfile.fromJson).toList();
   }
 
   Future<List<StudentAttemptRecord>> fetchStudentAttempts(
     String studentId,
   ) async {
+    return fetchAttemptsForStudents([studentId]);
+  }
+
+  Future<List<StudentAttemptRecord>> fetchAttemptsForStudents(
+    List<String> studentIds,
+  ) async {
+    if (studentIds.isEmpty) return const [];
     final rows = await _client
         .from('student_attempts')
         .select()
-        .eq('student_id', studentId)
-        .order('attempted_at', ascending: true);
+        .inFilter('student_id', studentIds)
+        .order('created_at', ascending: true);
     return rows
         .map<StudentAttemptRecord>(StudentAttemptRecord.fromJson)
         .toList();
   }
 
-  Future<QrProgressTransfer> insertQrTransfer(
-    QrProgressTransfer transfer,
-  ) async {
-    final row = await _client
-        .from('qr_transfers')
-        .upsert(transfer.toRemoteInsert(), onConflict: 'id')
-        .select()
-        .single();
-    return QrProgressTransfer.fromJson(row);
+  RealtimeChannel subscribeToTeacherRealtime({
+    required String teacherId,
+    required VoidCallback onRelevantChange,
+  }) {
+    final channel = _client.channel('teacher_analytics_$teacherId');
+    channel
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'student_attempts',
+          callback: (_) => onRelevantChange(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'classroom_join_requests',
+          callback: (_) => onRelevantChange(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'classroom_students',
+          callback: (_) => onRelevantChange(),
+        )
+        .subscribe();
+    return channel;
   }
 
-  Future<List<QrProgressTransfer>> fetchTeacherQrTransfers(
-    String teacherId,
-  ) async {
-    try {
-      final rows = await _client
-          .from('qr_transfers')
-          .select()
-          .eq('teacher_id', teacherId)
-          .order('scanned_at', ascending: false);
-      return rows
-          .map<QrProgressTransfer>(QrProgressTransfer.fromJson)
-          .toList();
-    } catch (_) {
-      return const [];
+  Future<void> unsubscribeChannel(RealtimeChannel? channel) async {
+    if (channel != null) {
+      await _client.removeChannel(channel);
     }
+  }
+
+  Future<List<ClassroomJoinRequest>> fetchTeacherJoinRequests({
+    String? status,
+  }) async {
+    final res = await _client.rpc(
+      'get_teacher_join_requests',
+      params: {'p_status': status},
+    );
+    if (res is List) {
+      return res
+          .map((e) =>
+              ClassroomJoinRequest.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<void> reviewJoinRequest({
+    required String requestId,
+    required String decision,
+    String? rejectionReason,
+    String? operationId,
+  }) async {
+    final res = await _client.rpc(
+      'review_classroom_join_request',
+      params: {
+        'p_request_id': requestId,
+        'p_decision': decision,
+        'p_rejection_reason':
+            rejectionReason?.trim().isEmpty == true ? null : rejectionReason?.trim(),
+        if (operationId != null) 'p_operation_id': operationId,
+      },
+    );
+    final map = res is List && res.isNotEmpty
+        ? Map<String, dynamic>.from(res.first as Map)
+        : (res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{});
+
+    if (map['success'] == false) {
+      throw Exception(
+        (map['error_message'] as String?) ?? 'Failed to review join request.',
+      );
+    }
+    if (map['success'] != true && map['id'] == null) {
+      throw Exception('Failed to review join request.');
+    }
+  }
+
+  Future<void> importStudentQrSyncBatch(Map<String, dynamic> payload) async {
+    await _client.rpc(
+      'import_student_qr_sync_batch',
+      params: {
+        'p_sync_id': payload['sync_id'],
+        'p_student_id': payload['student_id'],
+        'p_classroom_id': payload['classroom_id'],
+        'p_learning_progress': payload['learning_progress'] ?? const [],
+        'p_assessments': payload['assessments'] ?? const [],
+        'p_topic_mastery': payload['topic_mastery'] ?? const [],
+      },
+    );
   }
 }

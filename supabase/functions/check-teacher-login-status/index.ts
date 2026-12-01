@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ status: 'suspended' });
     }
     if (profile.approval_status === 'approved' && profile.is_approved) {
-      return jsonResponse({ status: 'approved_unverified' });
+      return jsonResponse({ status: 'approved' });
     }
 
     return jsonResponse({ status: 'unknown' });

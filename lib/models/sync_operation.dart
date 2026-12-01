@@ -1,8 +1,7 @@
 enum SyncEntityType {
   classroom('classroom'),
-  student('student'),
-  classroomEnrollment('classroom_enrollment'),
-  qrTransfer('qr_transfer');
+  joinRequestReview('join_request_review'),
+  qrStudentSync('qr_student_sync');
 
   const SyncEntityType(this.value);
   final String value;

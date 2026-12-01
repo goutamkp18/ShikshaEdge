@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shiksha_edge/core/constants/app_constants.dart';
 import 'package:shiksha_edge/core/theme/app_theme.dart';
 import 'package:shiksha_edge/features/teacher/students/student_detail_screen.dart';
 import 'package:shiksha_edge/models/classroom.dart';
 import 'package:shiksha_edge/models/student_profile.dart';
-import 'package:shiksha_edge/repositories/auth_repository.dart';
 import 'package:shiksha_edge/repositories/teacher_repository.dart';
 import 'package:shiksha_edge/shared/widgets/empty_state_card.dart';
 import 'package:shiksha_edge/shared/widgets/status_badge.dart';
@@ -36,7 +34,7 @@ class _StudentsTabState extends ConsumerState<StudentsTab> {
   Future<void> _load() async {
     final repo = ref.read(teacherRepositoryProvider);
     final classrooms = await repo.getClassrooms(widget.teacherId);
-    final students = await repo.getStudents(
+    final students = await repo.getApprovedStudents(
       widget.teacherId,
       classroomId: _classroomFilter,
     );
@@ -47,121 +45,6 @@ class _StudentsTabState extends ConsumerState<StudentsTab> {
         _loading = false;
       });
     }
-  }
-
-  Future<void> _openStudentForm({StudentProfile? existing}) async {
-    final nameCtrl = TextEditingController(text: existing?.fullName ?? '');
-    int selectedGrade = existing?.grade ?? 5;
-    String? selectedClassroomId = existing?.classroomId ??
-        (_classrooms.isNotEmpty ? _classrooms.first.id : null);
-    final formKey = GlobalKey<FormState>();
-    final schoolId = ref.read(authControllerProvider).profile?.schoolId;
-
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            20,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    existing == null ? 'Add Student' : 'Edit Student',
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Student Full Name *',
-                    ),
-                    validator: (v) => (v == null || v.trim().length < 2)
-                        ? 'Enter at least 2 characters.'
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
-                    initialValue: selectedGrade,
-                    decoration: const InputDecoration(labelText: 'Grade (3–8) *'),
-                    items: AppConstants.supportedGrades
-                        .map((g) => DropdownMenuItem(
-                              value: g,
-                              child: Text('Grade $g'),
-                            ))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) {
-                        setSheetState(() => selectedGrade = v);
-                      }
-                    },
-                  ),
-                  if (_classrooms.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String?>(
-                      initialValue: selectedClassroomId,
-                      decoration: const InputDecoration(
-                        labelText: 'Assign to Classroom',
-                      ),
-                      items: [
-                        const DropdownMenuItem<String?>(
-                          value: null,
-                          child: Text('Unassigned'),
-                        ),
-                        ..._classrooms.map(
-                          (c) => DropdownMenuItem<String?>(
-                            value: c.id,
-                            child: Text('${c.name} (Grade ${c.grade})'),
-                          ),
-                        ),
-                      ],
-                      onChanged: (v) =>
-                          setSheetState(() => selectedClassroomId = v),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  FilledButton(
-                    onPressed: () async {
-                      if (!formKey.currentState!.validate()) return;
-                      await ref
-                          .read(teacherRepositoryProvider)
-                          .createOrUpdateStudentOfflineFirst(
-                            teacherId: widget.teacherId,
-                            existingId: existing?.id,
-                            fullName: nameCtrl.text,
-                            grade: selectedGrade,
-                            schoolId: schoolId,
-                            classroomId: selectedClassroomId,
-                          );
-                      if (ctx.mounted) Navigator.pop(ctx, true);
-                    },
-                    child: Text(existing == null ? 'Save Student' : 'Update'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    nameCtrl.dispose();
-    if (saved == true) await _load();
   }
 
   @override
@@ -179,23 +62,18 @@ class _StudentsTabState extends ConsumerState<StudentsTab> {
     }).toList();
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openStudentForm(),
-        icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('Add Student'),
-      ),
       body: RefreshIndicator(
         onRefresh: () async {
           await ref.read(teacherRepositoryProvider).syncNow(widget.teacherId);
           await _load();
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             TextField(
               onChanged: (v) => setState(() => _search = v),
               decoration: const InputDecoration(
-                hintText: 'Search students by name or ID...',
+                hintText: 'Search approved students by name or ID...',
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             ),
@@ -264,11 +142,16 @@ class _StudentsTabState extends ConsumerState<StudentsTab> {
             else if (filtered.isEmpty)
               EmptyStateCard(
                 icon: Icons.school_outlined,
-                title: 'No Students Available',
+                title: 'No Approved Students Yet',
                 subtitle:
-                    'Add students locally, scan a student progress QR code, or sync with Supabase.',
-                actionLabel: 'Add Student',
-                onAction: () => _openStudentForm(),
+                    'Students appear here only after they request to join your classroom in the Student app and you approve their request.',
+                actionLabel: 'Sync Now',
+                onAction: () async {
+                  await ref
+                      .read(teacherRepositoryProvider)
+                      .syncNow(widget.teacherId);
+                  await _load();
+                },
               )
             else
               ...filtered.map(
@@ -319,28 +202,20 @@ class _StudentsTabState extends ConsumerState<StudentsTab> {
                             'Grade ${s.grade ?? '--'}${s.studentCode != null ? ' • ${s.studentCode}' : ''}${s.classroomName != null ? ' • ${s.classroomName}' : ''}',
                             style: const TextStyle(fontSize: 12.5),
                           ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              if (s.overallMastery != null)
-                                Text(
-                                  'BKT Mastery: ${(s.overallMastery! * 100).round()}%  ',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppTheme.primaryBlue,
-                                  ),
-                                ),
-                              if (s.syncStatus.isPending)
-                                StatusBadge.fromSyncStatus(s.syncStatus),
-                            ],
-                          ),
+                          if (s.overallMastery != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'BKT Mastery: ${(s.overallMastery! * 100).round()}%',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.primaryBlue,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 20),
-                        onPressed: () => _openStudentForm(existing: s),
-                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
                     ),
                   ),
                 ),

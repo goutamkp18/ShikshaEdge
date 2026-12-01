@@ -44,13 +44,11 @@ function buildWelcomeEmailHtml(params: {
   fullName: string;
   schoolName: string;
   schoolLocation: string | null;
-  activationUrl: string;
   loginUrl: string;
 }): string {
   const name = escapeHtml(params.fullName);
   const school = escapeHtml(params.schoolName);
   const location = params.schoolLocation ? escapeHtml(params.schoolLocation) : null;
-  const activationHref = escapeHtml(params.activationUrl);
   const loginHref = escapeHtml(params.loginUrl);
 
   return `<!doctype html>
@@ -109,25 +107,15 @@ function buildWelcomeEmailHtml(params: {
                 </table>
 
                 <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#334155;">
-                  You can now sign in to the ShikshaEdge mobile app and Teacher Portal to create classrooms, manage students, and synchronize learning records offline and online. Click below to verify your email and activate your account:
+                  You can now sign in directly to the ShikshaEdge Teacher mobile app using your registered email and password to create classrooms, review student join requests, and synchronize learning records offline and online.
                 </p>
 
-                <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px;">
-                  <tr>
-                    <td style="border-radius:10px;background-color:#1d4ed8;">
-                      <a href="${activationHref}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 26px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">
-                        Activate &amp; Sign in to ShikshaEdge
-                      </a>
-                    </td>
-                  </tr>
-                </table>
-
                 <p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:#64748b;">
-                  Official Teacher Portal Sign-in URL:<br />
+                  Teacher Portal URL:<br />
                   <a href="${loginHref}" style="color:#1d4ed8;word-break:break-all;">${loginHref}</a>
                 </p>
                 <p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#94a3b8;">
-                  For your security, your password is never included in emails. This activation link uses a single-use expiring token.
+                  For your security, your password is never included in emails.
                 </p>
               </td>
             </tr>
@@ -303,40 +291,6 @@ Deno.serve(async (req: Request) => {
 
     const portalBaseUrl = resolvePortalBaseUrl(payload?.portalOrigin);
     const loginUrl = `${portalBaseUrl}/login`;
-    const verifyRedirectUrl = `${portalBaseUrl}/verify-account`;
-
-    const { data: linkData, error: linkErr } = await supabaseAdmin.auth.admin.generateLink({
-      type: 'magiclink',
-      email: updatedTeacher.email,
-      options: {
-        redirectTo: verifyRedirectUrl,
-      },
-    });
-
-    if (linkErr) {
-      const failMessage = `Failed to generate activation token: ${linkErr.message}`;
-      const { data: failedLog } = await supabaseAdmin
-        .from('approval_email_logs')
-        .update({ status: 'failed', error_message: failMessage })
-        .eq('teacher_id', teacherId)
-        .select('*')
-        .single();
-
-      return jsonResponse(
-        {
-          teacher: updatedTeacher,
-          emailLog: failedLog,
-          emailStatus: 'failed',
-          emailError: failMessage,
-        },
-        200
-      );
-    }
-
-    const hashedToken = linkData?.properties?.hashed_token;
-    const activationUrl = hashedToken
-      ? `${verifyRedirectUrl}?token_hash=${encodeURIComponent(hashedToken)}&type=magiclink`
-      : linkData?.properties?.action_link || loginUrl;
 
     const resendApiKey = Deno.env.get('RESEND_API_KEY')?.trim();
     const resendFromEmail =
@@ -368,7 +322,6 @@ Deno.serve(async (req: Request) => {
       fullName: updatedTeacher.full_name,
       schoolName: updatedTeacher.school_name,
       schoolLocation: updatedTeacher.school_location ?? null,
-      activationUrl,
       loginUrl,
     });
 

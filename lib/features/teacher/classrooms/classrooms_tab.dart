@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shiksha_edge/core/constants/app_constants.dart';
 import 'package:shiksha_edge/core/theme/app_theme.dart';
+import 'package:shiksha_edge/features/teacher/classrooms/classroom_detail_screen.dart';
 import 'package:shiksha_edge/models/classroom.dart';
+import 'package:shiksha_edge/repositories/auth_repository.dart';
 import 'package:shiksha_edge/repositories/teacher_repository.dart';
 import 'package:shiksha_edge/shared/widgets/empty_state_card.dart';
 import 'package:shiksha_edge/shared/widgets/status_badge.dart';
@@ -39,13 +42,50 @@ class _ClassroomsTabState extends ConsumerState<ClassroomsTab> {
     }
   }
 
+  Future<void> _copyCode(String code) async {
+    await Clipboard.setData(ClipboardData(text: code));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Classroom code "$code" copied.')),
+      );
+    }
+  }
+
+  Future<void> _shareCode(Classroom c) async {
+    final message =
+        'Join "${c.name}" (Grade ${c.grade}) on ShikshaEdge Student app.\nClassroom Code: ${c.classroomCode}';
+    await Clipboard.setData(ClipboardData(text: message));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Classroom invite message copied to clipboard.'),
+        ),
+      );
+    }
+  }
+
   Future<void> _openClassroomForm({Classroom? existing}) async {
+    final profile = ref.read(authControllerProvider).profile;
+    final allowedGrades = <int>{
+      ...(profile?.gradesTaught ?? const <int>[])
+          .where(AppConstants.supportedGrades.contains),
+    }.toList()
+      ..sort();
+    final gradeChoices =
+        allowedGrades.isNotEmpty ? allowedGrades : AppConstants.supportedGrades;
+    if (existing != null && !gradeChoices.contains(existing.grade)) {
+      gradeChoices.add(existing.grade);
+      gradeChoices.sort();
+    }
+
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final subjectCtrl = TextEditingController(text: existing?.subject ?? '');
     final sectionCtrl = TextEditingController(text: existing?.section ?? '');
     final yearCtrl =
         TextEditingController(text: existing?.academicYear ?? '2026-27');
     final descCtrl = TextEditingController(text: existing?.description ?? '');
-    int selectedGrade = existing?.grade ?? 5;
+    int selectedGrade = existing?.grade ?? gradeChoices.first;
+    bool isActive = existing?.isActive ?? true;
     final formKey = GlobalKey<FormState>();
 
     final saved = await showModalBottomSheet<bool>(
@@ -88,6 +128,14 @@ class _ClassroomsTabState extends ConsumerState<ClassroomsTab> {
                         : null,
                   ),
                   const SizedBox(height: 12),
+                  TextFormField(
+                    controller: subjectCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Subject (optional)',
+                      hintText: 'e.g. Mathematics, Science',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -95,7 +143,7 @@ class _ClassroomsTabState extends ConsumerState<ClassroomsTab> {
                           initialValue: selectedGrade,
                           decoration:
                               const InputDecoration(labelText: 'Grade (3–8) *'),
-                          items: AppConstants.supportedGrades
+                          items: gradeChoices
                               .map((g) => DropdownMenuItem(
                                     value: g,
                                     child: Text('Grade $g'),
@@ -138,6 +186,19 @@ class _ClassroomsTabState extends ConsumerState<ClassroomsTab> {
                       labelText: 'Description (optional)',
                     ),
                   ),
+                  if (existing != null) ...[
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Classroom Active'),
+                      subtitle: const Text(
+                        'Inactive classrooms are hidden from Student discovery.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      value: isActive,
+                      onChanged: (val) => setSheetState(() => isActive = val),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   FilledButton(
                     onPressed: () async {
@@ -146,8 +207,12 @@ class _ClassroomsTabState extends ConsumerState<ClassroomsTab> {
                       if (existing == null) {
                         await repo.createClassroomOfflineFirst(
                           teacherId: widget.teacherId,
+                          schoolId: profile?.schoolId,
+                          schoolName: profile?.schoolName,
+                          teacherName: profile?.fullName,
                           name: nameCtrl.text,
                           grade: selectedGrade,
+                          subject: subjectCtrl.text,
                           section: sectionCtrl.text,
                           academicYear: yearCtrl.text,
                           description: descCtrl.text,
@@ -157,9 +222,11 @@ class _ClassroomsTabState extends ConsumerState<ClassroomsTab> {
                           existing: existing,
                           name: nameCtrl.text,
                           grade: selectedGrade,
+                          subject: subjectCtrl.text,
                           section: sectionCtrl.text,
                           academicYear: yearCtrl.text,
                           description: descCtrl.text,
+                          isActive: isActive,
                         );
                       }
                       if (ctx.mounted) Navigator.pop(ctx, true);
@@ -177,6 +244,7 @@ class _ClassroomsTabState extends ConsumerState<ClassroomsTab> {
     );
 
     nameCtrl.dispose();
+    subjectCtrl.dispose();
     sectionCtrl.dispose();
     yearCtrl.dispose();
     descCtrl.dispose();
@@ -215,13 +283,27 @@ class _ClassroomsTabState extends ConsumerState<ClassroomsTab> {
     }
   }
 
+  Future<void> _openDetail(Classroom classroom) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ClassroomDetailScreen(
+          classroomId: classroom.id,
+          teacherId: widget.teacherId,
+        ),
+      ),
+    );
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = _search.trim().toLowerCase();
     final filtered = _classrooms.where((c) {
       if (_gradeFilter != null && c.grade != _gradeFilter) return false;
       if (query.isNotEmpty) {
-        final text = '${c.name} ${c.classroomCode} ${c.section ?? ''}'.toLowerCase();
+        final text =
+            '${c.name} ${c.classroomCode} ${c.section ?? ''} ${c.subject ?? ''}'
+                .toLowerCase();
         if (!text.contains(query)) return false;
       }
       return true;
@@ -244,7 +326,7 @@ class _ClassroomsTabState extends ConsumerState<ClassroomsTab> {
             TextField(
               onChanged: (v) => setState(() => _search = v),
               decoration: const InputDecoration(
-                hintText: 'Search classrooms or join codes...',
+                hintText: 'Search classrooms, subjects, or join codes...',
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             ),
@@ -288,65 +370,95 @@ class _ClassroomsTabState extends ConsumerState<ClassroomsTab> {
                 (c) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  c.name,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => _openDetail(c),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    c.name,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              StatusBadge.fromSyncStatus(c.syncStatus),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Grade ${c.grade}${c.section != null ? ' • Section ${c.section}' : ''} • ${c.academicYear}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppTheme.textSecondary,
+                                StatusBadge.fromSyncStatus(c.syncStatus),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Join Code: ${c.classroomCode} • ${c.studentCount} student(s)',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.primaryBlue,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              TextButton.icon(
-                                onPressed: () =>
-                                    _openClassroomForm(existing: c),
-                                icon: const Icon(Icons.edit_outlined, size: 18),
-                                label: const Text('Edit'),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Grade ${c.grade}'
+                              '${c.section != null ? ' • Section ${c.section}' : ''}'
+                              '${c.subject != null ? ' • ${c.subject}' : ''}'
+                              ' • ${c.academicYear}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppTheme.textSecondary,
                               ),
-                              const SizedBox(width: 6),
-                              TextButton.icon(
-                                onPressed: () => _confirmDelete(c),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppTheme.errorRed,
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Code: ${c.classroomCode} • ${c.studentCount} approved • ${c.pendingRequestCount} pending',
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.primaryBlue,
+                                    ),
+                                  ),
                                 ),
-                                icon:
-                                    const Icon(Icons.delete_outline, size: 18),
-                                label: const Text('Delete'),
-                              ),
-                            ],
-                          ),
-                        ],
+                                IconButton(
+                                  tooltip: 'Copy Code',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => _copyCode(c.classroomCode),
+                                  icon: const Icon(Icons.copy_rounded, size: 18),
+                                ),
+                                IconButton(
+                                  tooltip: 'Share Code',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => _shareCode(c),
+                                  icon: const Icon(Icons.share_rounded, size: 18),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: () => _openDetail(c),
+                                  icon: const Icon(Icons.visibility_outlined,
+                                      size: 18),
+                                  label: const Text('Manage'),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      _openClassroomForm(existing: c),
+                                  icon: const Icon(Icons.edit_outlined, size: 18),
+                                  label: const Text('Edit'),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () => _confirmDelete(c),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppTheme.errorRed,
+                                  ),
+                                  icon: const Icon(Icons.delete_outline,
+                                      size: 18),
+                                  label: const Text('Delete'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -14,6 +14,77 @@ class TeacherRegistrationScreen extends ConsumerStatefulWidget {
       _TeacherRegistrationScreenState();
 }
 
+class _ExampleSchool {
+  const _ExampleSchool({
+    required this.name,
+    required this.location,
+    required this.district,
+    required this.state,
+    required this.schoolType,
+  });
+
+  final String name;
+  final String location;
+  final String district;
+  final String state;
+  final String schoolType;
+}
+
+const List<_ExampleSchool> _exampleSchools = [
+  _ExampleSchool(
+    name: 'Pragnya English Medium School',
+    location: 'Kalaburagi, Karnataka',
+    district: 'Kalaburagi',
+    state: 'Karnataka',
+    schoolType: 'Private Unaided',
+  ),
+  _ExampleSchool(
+    name: 'Kendriya Vidyalaya No. 1',
+    location: 'Malleswaram, Bengaluru',
+    district: 'Bengaluru Urban',
+    state: 'Karnataka',
+    schoolType: 'Kendriya Vidyalaya',
+  ),
+  _ExampleSchool(
+    name: 'Government Model Higher Primary School',
+    location: 'Vijayanagar, Mysuru',
+    district: 'Mysuru',
+    state: 'Karnataka',
+    schoolType: 'Government',
+  ),
+  _ExampleSchool(
+    name: 'Jawahar Navodaya Vidyalaya',
+    location: 'Dharwad, Karnataka',
+    district: 'Dharwad',
+    state: 'Karnataka',
+    schoolType: 'JNV / Navodaya',
+  ),
+  _ExampleSchool(
+    name: 'Delhi Public School',
+    location: 'Hadapsar, Pune',
+    district: 'Pune',
+    state: 'Maharashtra',
+    schoolType: 'Private Unaided',
+  ),
+];
+
+const List<String> _exampleDistricts = [
+  'Kalaburagi',
+  'Bengaluru Urban',
+  'Mysuru',
+  'Dharwad',
+  'Pune',
+  'Other',
+];
+
+const List<String> _exampleStates = [
+  'Karnataka',
+  'Maharashtra',
+  'Telangana',
+  'Tamil Nadu',
+  'Other',
+];
+
 class _TeacherRegistrationScreenState
     extends ConsumerState<TeacherRegistrationScreen> {
   final _formKey = GlobalKey<FormState>();
@@ -27,6 +98,9 @@ class _TeacherRegistrationScreenState
   final _districtCtrl = TextEditingController();
   final _stateCtrl = TextEditingController();
 
+  String? _selectedPresetSchool;
+  String? _selectedDistrictOption;
+  String? _selectedStateOption;
   String? _selectedSchoolType;
   final Set<int> _selectedGrades = {3, 4, 5};
   bool _obscurePassword = true;
@@ -263,17 +337,70 @@ class _TeacherRegistrationScreenState
                   ),
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
-                  controller: _schoolNameCtrl,
-                  textInputAction: TextInputAction.next,
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedPresetSchool,
+                  isExpanded: true,
                   decoration: const InputDecoration(
-                    labelText: 'School Name *',
-                    prefixIcon: Icon(Icons.apartment_rounded),
+                    labelText: 'Select School *',
+                    prefixIcon: Icon(Icons.school_outlined),
                   ),
-                  validator: (v) => (v == null || v.trim().length < 2)
-                      ? 'School name is mandatory.'
-                      : null,
+                  items: [
+                    ..._exampleSchools.map(
+                      (s) => DropdownMenuItem(
+                        value: s.name,
+                        child: Text(
+                          s.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const DropdownMenuItem(
+                      value: '__other__',
+                      child: Text('Other (Enter manually)'),
+                    ),
+                  ],
+                  validator: (v) =>
+                      v == null ? 'Please select a school or Other.' : null,
+                  onChanged: (v) {
+                    setState(() {
+                      _selectedPresetSchool = v;
+                      if (v == null || v == '__other__') {
+                        _schoolNameCtrl.clear();
+                        _schoolAddressCtrl.clear();
+                        _districtCtrl.clear();
+                        _stateCtrl.clear();
+                        _selectedDistrictOption = null;
+                        _selectedStateOption = null;
+                        _selectedSchoolType = null;
+                      } else {
+                        final match = _exampleSchools.firstWhere(
+                          (s) => s.name == v,
+                        );
+                        _schoolNameCtrl.text = match.name;
+                        _schoolAddressCtrl.text = match.location;
+                        _districtCtrl.text = match.district;
+                        _stateCtrl.text = match.state;
+                        _selectedDistrictOption = match.district;
+                        _selectedStateOption = match.state;
+                        _selectedSchoolType = match.schoolType;
+                      }
+                    });
+                  },
                 ),
+                if (_selectedPresetSchool == '__other__') ...[
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _schoolNameCtrl,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'School Name *',
+                      prefixIcon: Icon(Icons.apartment_rounded),
+                    ),
+                    validator: (v) => (v == null || v.trim().length < 2)
+                        ? 'School name is mandatory.'
+                        : null,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _schoolAddressCtrl,
@@ -290,32 +417,98 @@ class _TeacherRegistrationScreenState
                 Row(
                   children: [
                     Expanded(
-                      child: TextFormField(
-                        controller: _districtCtrl,
-                        textInputAction: TextInputAction.next,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _selectedDistrictOption,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'District *',
                         ),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Required'
-                            : null,
+                        items: _exampleDistricts
+                            .map((d) => DropdownMenuItem(
+                                  value: d,
+                                  child: Text(d, overflow: TextOverflow.ellipsis),
+                                ))
+                            .toList(),
+                        validator: (v) => v == null ? 'Required' : null,
+                        onChanged: (v) {
+                          setState(() {
+                            _selectedDistrictOption = v;
+                            if (v != null && v != 'Other') {
+                              _districtCtrl.text = v;
+                            } else {
+                              _districtCtrl.clear();
+                            }
+                          });
+                        },
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: TextFormField(
-                        controller: _stateCtrl,
-                        textInputAction: TextInputAction.next,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _selectedStateOption,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'State *',
                         ),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Required'
-                            : null,
+                        items: _exampleStates
+                            .map((st) => DropdownMenuItem(
+                                  value: st,
+                                  child:
+                                      Text(st, overflow: TextOverflow.ellipsis),
+                                ))
+                            .toList(),
+                        validator: (v) => v == null ? 'Required' : null,
+                        onChanged: (v) {
+                          setState(() {
+                            _selectedStateOption = v;
+                            if (v != null && v != 'Other') {
+                              _stateCtrl.text = v;
+                            } else {
+                              _stateCtrl.clear();
+                            }
+                          });
+                        },
                       ),
                     ),
                   ],
                 ),
+                if (_selectedDistrictOption == 'Other' ||
+                    _selectedStateOption == 'Other') ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      if (_selectedDistrictOption == 'Other')
+                        Expanded(
+                          child: TextFormField(
+                            controller: _districtCtrl,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(
+                              labelText: 'Enter District *',
+                            ),
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Required'
+                                : null,
+                          ),
+                        ),
+                      if (_selectedDistrictOption == 'Other' &&
+                          _selectedStateOption == 'Other')
+                        const SizedBox(width: 12),
+                      if (_selectedStateOption == 'Other')
+                        Expanded(
+                          child: TextFormField(
+                            controller: _stateCtrl,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(
+                              labelText: 'Enter State *',
+                            ),
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Required'
+                                : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _selectedSchoolType,

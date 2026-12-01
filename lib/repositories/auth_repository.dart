@@ -50,6 +50,52 @@ class AuthController extends StateNotifier<AuthSessionState> {
   final SecureSessionStorage _sessionStorage;
   final ConnectivityNotifier _connectivity;
   final SyncEngine _syncEngine;
+  String? _pendingEmail;
+
+  Future<String?> checkPendingApprovalStatus() async {
+    final online = await _connectivity.refreshStatus();
+    if (!online) {
+      return 'Internet connection required to check approval status.';
+    }
+
+    if (_remote.currentSession != null) {
+      await restoreSessionOnStartup();
+      final dest = state.destination;
+      if (dest == UserDestination.teacherDashboard) {
+        return 'Account approved! Opening Teacher Dashboard.';
+      }
+      if (dest == UserDestination.rejected) {
+        return 'Your registration was not approved.';
+      }
+      return 'Still awaiting administrator approval.';
+    }
+
+    final email = _pendingEmail ?? state.profile?.email;
+    if (email != null && email.isNotEmpty) {
+      final status = await _remote.checkTeacherLoginStatus(email);
+      if (status == 'approved' || status == 'approved_unverified') {
+        _pendingEmail = null;
+        state = AuthSessionState(
+          mode: AuthMode.unauthenticated,
+          destination: UserDestination.welcome,
+          errorMessage:
+              'Your account has been approved! Please sign in to continue.',
+        );
+        return state.errorMessage;
+      }
+      if (status == 'rejected' || status == 'suspended') {
+        state = state.copyWith(
+          destination: UserDestination.rejected,
+          errorMessage: 'Your registration was not approved.',
+        );
+        return state.errorMessage;
+      }
+      return 'Still awaiting administrator approval.';
+    }
+
+    state = const AuthSessionState.unauthenticated();
+    return 'Please sign in to check your approval status.';
+  }
 
   Future<void> restoreSessionOnStartup() async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -190,6 +236,7 @@ class AuthController extends StateNotifier<AuthSessionState> {
       if (!requireAdmin) {
         final status = await _remote.checkTeacherLoginStatus(email);
         if (status == 'pending') {
+          _pendingEmail = email.trim().toLowerCase();
           state = state.copyWith(
             isLoading: false,
             destination: UserDestination.pendingApproval,
@@ -204,14 +251,6 @@ class AuthController extends StateNotifier<AuthSessionState> {
             destination: UserDestination.rejected,
             errorMessage:
                 'Your teacher registration was not approved. Please contact your administrator.',
-          );
-          return;
-        }
-        if (status == 'approved_unverified') {
-          state = state.copyWith(
-            isLoading: false,
-            errorMessage:
-                'Your account is approved! Please check your email and click the activation link before signing in.',
           );
           return;
         }
@@ -262,6 +301,7 @@ class AuthController extends StateNotifier<AuthSessionState> {
         schoolType: schoolType,
         gradesTaught: gradesTaught,
       );
+      _pendingEmail = email.trim().toLowerCase();
       state = state.copyWith(
         isLoading: false,
         destination: UserDestination.pendingApproval,

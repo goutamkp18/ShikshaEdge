@@ -9,9 +9,9 @@ import 'package:shiksha_edge/features/authentication/registration/teacher_regist
 import 'package:shiksha_edge/features/authentication/welcome_screen.dart';
 import 'package:shiksha_edge/features/synchronization/sync_center_screen.dart';
 import 'package:shiksha_edge/features/teacher/dashboard/teacher_shell_screen.dart';
+import 'package:shiksha_edge/features/teacher/offline_sync/offline_sync_screen.dart';
 import 'package:shiksha_edge/features/teacher/pending_approval/pending_approval_screen.dart';
 import 'package:shiksha_edge/features/teacher/pending_approval/rejected_status_screen.dart';
-import 'package:shiksha_edge/features/teacher/qr_transfer/qr_scanner_screen.dart';
 import 'package:shiksha_edge/models/auth_session_state.dart';
 import 'package:shiksha_edge/repositories/auth_repository.dart';
 
@@ -64,8 +64,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         case UserDestination.teacherDashboard:
           const teacherRoutes = {
             '/teacher-dashboard',
-            '/qr-scanner',
             '/sync-center',
+            '/offline-sync',
           };
           if (!teacherRoutes.contains(loc)) return '/teacher-dashboard';
         case UserDestination.pendingApproval:
@@ -115,12 +115,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, __) => const AdminDashboardScreen(),
       ),
       GoRoute(
-        path: '/qr-scanner',
-        builder: (_, __) => const QrScannerScreen(),
-      ),
-      GoRoute(
         path: '/sync-center',
         builder: (_, __) => const SyncCenterScreen(),
+      ),
+      GoRoute(
+        path: '/offline-sync',
+        builder: (_, __) => const OfflineSyncScreen(),
       ),
     ],
   );

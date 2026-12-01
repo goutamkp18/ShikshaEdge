@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiksha_edge/core/local_database/local_database.dart';
 import 'package:shiksha_edge/models/classroom.dart';
-import 'package:shiksha_edge/models/qr_transfer.dart';
+import 'package:shiksha_edge/models/classroom_join_request.dart';
 import 'package:shiksha_edge/models/student_profile.dart';
 import 'package:shiksha_edge/models/sync_operation.dart';
 import 'package:shiksha_edge/models/teacher_profile.dart';
@@ -25,7 +25,8 @@ void main() {
     await db.close();
   });
 
-  test('stores teacher profile, classrooms, students, and sync queue offline',
+  test(
+      'stores teacher profile, classrooms, join requests (Awaiting Sync), and approved students offline',
       () async {
     final now = DateTime.now().toUtc();
     final teacher = TeacherProfile(
@@ -53,8 +54,11 @@ void main() {
     final classroom = Classroom(
       id: 'cls-1',
       teacherId: 'teacher-1',
+      schoolName: 'Kendriya Vidyalaya',
+      teacherName: 'Priya Verma',
       name: 'Math 5A',
       grade: 5,
+      subject: 'Mathematics',
       section: 'A',
       academicYear: '2026-27',
       classroomCode: 'SE-G5-ABCD',
@@ -63,6 +67,7 @@ void main() {
       updatedAt: now,
     );
     await db.upsertClassroom(classroom);
+    expect(classroom.classId, 'class_5');
 
     await db.enqueueSyncOperation(
       SyncOperation(
@@ -97,44 +102,85 @@ void main() {
     expect(pending.length, 1);
     expect(pending.first.operationType, SyncOperationType.create);
 
-    // Add student + QR transfer
+    // Store a synced pending join request and approve it offline
+    final joinReq = ClassroomJoinRequest(
+      requestId: 'req-1',
+      studentId: 'stu-1',
+      classroomId: 'cls-1',
+      status: JoinRequestStatus.pending,
+      requestedAt: now,
+      studentName: 'Aarav',
+      studentIdentifier: 'STU-9988',
+      studentGrade: 5,
+      studentSchoolName: 'Kendriya Vidyalaya',
+      classroomName: 'Math 5A',
+    );
+    await db.upsertJoinRequest('teacher-1', joinReq);
+
+    final offlineApproved = joinReq.copyWith(
+      status: JoinRequestStatus.approved,
+      reviewedAt: now,
+      syncStatus: RecordSyncStatus.pendingUpdate,
+      pendingOperationId: 'op-review-1',
+    );
+    await db.upsertJoinRequest('teacher-1', offlineApproved);
+    await db.enqueueSyncOperation(
+      SyncOperation(
+        id: 'op-review-1',
+        entityType: SyncEntityType.joinRequestReview,
+        recordId: 'req-1',
+        operationType: SyncOperationType.update,
+        payloadJson: jsonEncode({
+          'request_id': 'req-1',
+          'decision': 'approved',
+          'operation_id': 'op-review-1',
+        }),
+        userId: 'teacher-1',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    final requests = await db.getJoinRequestsForTeacher('teacher-1');
+    expect(requests.length, 1);
+    expect(requests.first.isAwaitingSync, isTrue);
+    expect(requests.first.pendingOperationId, 'op-review-1');
+
+    // Approved student list only shows server-confirmed classroom_students memberships
     final student = StudentProfile(
       id: 'stu-1',
-      fullName: 'Rohan Kumar',
+      fullName: 'Aarav',
+      studentCode: 'STU-9988',
       grade: 5,
-      studentCode: 'STU-123456',
-      createdByTeacherId: 'teacher-1',
-      overallMastery: 0.90,
-      syncStatus: RecordSyncStatus.pendingCreate,
+      schoolName: 'Kendriya Vidyalaya',
+      overallMastery: 0.72,
+      syncStatus: RecordSyncStatus.synced,
       createdAt: now,
       updatedAt: now,
     );
     await db.upsertStudent(student);
-    await db.upsertEnrollment(
-      id: 'enr-1',
-      classroomId: 'cls-1',
-      studentId: 'stu-1',
-      status: 'active',
-      syncStatus: RecordSyncStatus.pendingCreate,
+    expect(await db.getApprovedStudentsForTeacher('teacher-1'), isEmpty);
+
+    await db.replaceRemoteEnrollmentsForClassrooms(
+      const ['cls-1'],
+      [
+        {
+          'id': 'enr-1',
+          'classroom_id': 'cls-1',
+          'student_id': 'stu-1',
+          'status': 'active',
+        },
+      ],
     );
 
-    final transfer = QrPayloadParser.parse(
-      rawValue: jsonEncode({
-        'app': 'shikshaedge',
-        'student_name': 'Rohan Kumar',
-        'grade': 5,
-        'bkt_mastery_score': 90,
-      }),
-      transferId: 'qr-1',
-      teacherId: 'teacher-1',
-      defaultClassroomId: 'cls-1',
-    );
-    await db.upsertQrTransfer(transfer);
+    final approvedStudents =
+        await db.getApprovedStudentsForTeacher('teacher-1');
+    expect(approvedStudents.length, 1);
+    expect(approvedStudents.first.fullName, 'Aarav');
 
     final counts = await db.getTeacherDashboardCounts('teacher-1');
     expect(counts['classrooms'], 1);
     expect(counts['students'], 1);
-    expect(counts['peerMentors'], 1);
-    expect(counts['qrTransfers'], 1);
+    expect(counts['pendingSync'], 2);
   });
 }

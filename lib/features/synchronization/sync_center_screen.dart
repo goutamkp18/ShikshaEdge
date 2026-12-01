@@ -40,7 +40,8 @@ class _SyncCenterScreenState extends ConsumerState<SyncCenterScreen> {
   Future<void> _syncNow() async {
     final userId = ref.read(authControllerProvider).profile?.id;
     if (userId == null) return;
-    final res = await ref.read(teacherRepositoryProvider).syncNow(userId);
+    final res =
+        await ref.read(teacherRepositoryProvider).retryFailedOperations(userId);
     await _load();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -127,6 +128,34 @@ class _SyncCenterScreenState extends ConsumerState<SyncCenterScreen> {
                               fontSize: 12.5,
                               color: AppTheme.errorRed,
                             ),
+                          ),
+                        ],
+                        if (op.status == QueueItemStatus.failed) ...[
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: () async {
+                                    await ref
+                                        .read(teacherRepositoryProvider)
+                                        .discardFailedOperation(op);
+                                    await _load();
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppTheme.errorRed,
+                                  ),
+                                  child: const Text('Discard'),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: FilledButton(
+                                  onPressed: _syncNow,
+                                  child: const Text('Retry'),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                         if (op.status == QueueItemStatus.conflict) ...[

@@ -3,11 +3,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shiksha_edge/core/theme/app_theme.dart';
 import 'package:shiksha_edge/repositories/auth_repository.dart';
 
-class PendingApprovalScreen extends ConsumerWidget {
+class PendingApprovalScreen extends ConsumerStatefulWidget {
   const PendingApprovalScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PendingApprovalScreen> createState() =>
+      _PendingApprovalScreenState();
+}
+
+class _PendingApprovalScreenState extends ConsumerState<PendingApprovalScreen> {
+  bool _checking = false;
+
+  Future<void> _checkStatus() async {
+    setState(() => _checking = true);
+    try {
+      final msg = await ref
+          .read(authControllerProvider.notifier)
+          .checkPendingApprovalStatus();
+      if (mounted && msg != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final profile = authState.profile;
 
@@ -59,7 +83,7 @@ class PendingApprovalScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
               const Text(
-                'Once approved, you will receive an email with your activation link and can access the Teacher Dashboard.',
+                'Once approved by the administrator, tap "Check Approval Status" below or sign in to access the Teacher Dashboard.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13.5,
@@ -69,17 +93,26 @@ class PendingApprovalScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 28),
               FilledButton.icon(
-                onPressed: () => ref
-                    .read(authControllerProvider.notifier)
-                    .restoreSessionOnStartup(),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Check Approval Status'),
+                onPressed: _checking ? null : _checkStatus,
+                icon: _checking
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.refresh_rounded),
+                label: Text(
+                  _checking ? 'Checking...' : 'Check Approval Status',
+                ),
               ),
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () =>
                     ref.read(authControllerProvider.notifier).signOut(),
-                child: const Text('Sign Out'),
+                child: const Text('Back to Sign In'),
               ),
             ],
           ),
