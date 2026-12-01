@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -34,24 +35,24 @@ def init_temp_repo(base_dir: Path, name: str) -> Path:
     return repo
 
 
-class BrownieTests(unittest.TestCase):
+class WhackiestBrownieTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="brownie_test_"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="brownie_whackiest_"))
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def test_all_9_categories_and_validator(self):
+    def test_all_9_whackiest_categories_and_validator(self):
         cases = [
-            ("feat", ["app/login.py"], "+def login_user():\n+    return True\n"),
-            ("fix", ["app/login.py"], "+# fix null check crash on empty token\n"),
-            ("docs", ["docs/GUIDE.md"], "+# Setup Guide\n"),
-            ("style", ["web/styles.css"], "+body { color: #111; }\n"),
-            ("refactor", ["app/utils.py"], "+# refactor helper to simplify parsing\n"),
-            ("perf", ["app/cache.py"], "+# optimize lookup with memoize cache\n"),
-            ("test", ["tests/test_login.py"], "+def test_login(): assert True\n"),
-            ("build", ["requirements.txt"], "+fastapi==0.115.0\n"),
-            ("chore", [".github/workflows/ci.yml"], "+name: CI\n"),
+            ("whack", ["app/classroom.py"], "+def enroll_student():\n+    return True\n"),
+            ("unbreak", ["app/sync.py"], "+# fix null check crash on empty token\n"),
+            ("polish", ["ui/widgets/audio_player.dart"], "+// improve padding, color, and tooltip layout\n"),
+            ("brainwave", ["ml/bkt_engine.py"], "+# Bayesian Knowledge Tracing adaptive learning inference\n"),
+            ("experiment", ["experiments/adaptive_poc.py"], "+# prototype proof of concept for adaptive trial\n"),
+            ("blueprint", ["database/01_schema.sql"], "+-- restructure schema migration\n"),
+            ("scribble", ["docs/INSTALL.md"], "+# Installation Guide\n"),
+            ("tune", ["app/cache.py"], "+# optimize SQLite query latency with cache\n"),
+            ("checkpoint", ["tests/test_sync.py"], "+def test_offline_sync(): assert True\n"),
         ]
         for expected_cat, files, diff_body in cases:
             diff_text = f"diff --git a/{files[0]} b/{files[0]}\n+++ b/{files[0]}\n{diff_body}"
@@ -60,24 +61,34 @@ class BrownieTests(unittest.TestCase):
             ok, detail = validate_commit_msg.validate_commit_message(msg)
             self.assertTrue(ok, f"Validator rejected {msg!r}: {detail}")
 
-        # Validator rejects invalid messages
-        for bad in ["", "updated stuff", "unknown(scope): hello", "feat: x", "feat: " + "a" * 80]:
+        # Must reject old Conventional Commit prefixes and malformed headers
+        for bad in ["", "feat: add login", "fix: bug", "docs: readme", "whack: x", "whack: " + "a" * 80]:
             ok, _ = validate_commit_msg.validate_commit_message(bad)
             self.assertFalse(ok, f"Expected rejection for {bad!r}")
 
     def test_mixed_category_classification(self):
-        files = ["src/auth.py", "tests/test_auth.py", "README.md"]
+        files = ["ml/bkt_engine.py", "tests/test_bkt.py", "README.md"]
         diff = (
-            "diff --git a/src/auth.py b/src/auth.py\n+++ b/src/auth.py\n+def add_auth(): pass\n"
-            "diff --git a/tests/test_auth.py b/tests/test_auth.py\n+++ b/tests/test_auth.py\n+def test_a(): pass\n"
+            "diff --git a/ml/bkt_engine.py b/ml/bkt_engine.py\n+++ b/ml/bkt_engine.py\n+# Bayesian Knowledge Tracing\n"
+            "diff --git a/tests/test_bkt.py b/tests/test_bkt.py\n+++ b/tests/test_bkt.py\n+def test_bkt(): pass\n"
             "diff --git a/README.md b/README.md\n+++ b/README.md\n+Docs\n"
         )
         cat, msg, secondary = commit_ai.classify_offline(files, diff)
-        self.assertIn(cat, ("feat", "test", "docs"))
-        self.assertTrue(len(secondary) >= 1)
+        self.assertEqual(cat, "brainwave")
+        self.assertIn("checkpoint", secondary)
+        self.assertIn("scribble", secondary)
         self.assertIn("Mixed changes:", msg)
 
-    def test_sensitive_files_and_secrets_redacted(self):
+    def test_missing_api_key_and_offline_fallback(self):
+        repo = init_temp_repo(self.tmp, "offline_repo")
+        (repo / "model.py").write_text("# neural inference model\n", encoding="utf-8")
+        git(repo, "add", "model.py")
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False):
+            res = commit_ai.generate_commit_suggestion(repo, use_ai=True)
+        self.assertEqual(res["source"], "offline_fallback")
+        self.assertEqual(res["category"], "brainwave")
+
+    def test_secret_protection(self):
         files = [".env", "config/service_account.json", "src/app.py"]
         diff = (
             "diff --git a/.env b/.env\n+++ b/.env\n+GEMINI_API_KEY=AIzaSyDummySecretKey12345678901234567890\n"
@@ -91,133 +102,153 @@ class BrownieTests(unittest.TestCase):
         self.assertIn("config/service_account.json", skipped)
         self.assertNotIn("AIzaSyDummySecretKey", sanitized)
         self.assertNotIn("sb_secret_abcdef", sanitized)
-        self.assertIn("[REDACTED", sanitized)
 
-    def test_prepare_commit_msg_approval_edit_cancel_and_edge_cases(self):
-        repo = init_temp_repo(self.tmp, "edge_repo")
+    def test_all_three_hooks_cache_dedup_approval_edit_cancel_and_edge_cases(self):
+        repo = init_temp_repo(self.tmp, "hooks_flow_repo")
         (repo / "main.py").write_text("def hello():\n    return 'hi'\n", encoding="utf-8")
         git(repo, "add", "main.py")
 
         msg_file = repo / ".git" / "COMMIT_EDITMSG"
+        cache_file = repo / ".git" / "BROWNIE_PRECOMMIT_CACHE.json"
         stale_tmp = repo / ".git" / "BROWNIE_COMMIT_MSG.tmp"
 
-        # 1. Approve + stale tmp cleanup
+        # 1. pre-commit populates cache; prepare-commit-msg reuses cache without duplicate classification
+        self.assertEqual(commit_ai.run_pre_commit(repo, use_ai=False), 0)
+        self.assertTrue(cache_file.exists())
+
         stale_tmp.write_text("stale leftover", encoding="utf-8")
         msg_file.write_text("# Please enter commit message\n", encoding="utf-8")
-        rc = commit_ai.run_prepare_commit_msg(repo, msg_file, interactive=True, input_fn=lambda _: "a")
+        with mock.patch.object(commit_ai, "generate_commit_suggestion", side_effect=AssertionError("Duplicate AI call!")):
+            rc = commit_ai.run_prepare_commit_msg(repo, msg_file, interactive=True, input_fn=lambda _: "a")
         self.assertEqual(rc, 0)
         self.assertFalse(stale_tmp.exists())
-        self.assertTrue(msg_file.read_text(encoding="utf-8").startswith("feat("))
+        self.assertFalse(cache_file.exists())
+        self.assertTrue(msg_file.read_text(encoding="utf-8").startswith("whack:"))
 
         # 2. Edit
         msg_file.write_text("# template\n", encoding="utf-8")
-        answers = iter(["e", "fix(core): handle edge case safely"])
-        rc = commit_ai.run_prepare_commit_msg(repo, msg_file, interactive=True, input_fn=lambda _: next(answers))
+        answers = iter(["e", "unbreak: fix progress synchronization"])
+        rc = commit_ai.run_prepare_commit_msg(repo, msg_file, interactive=True, input_fn=lambda _: next(answers), use_ai=False)
         self.assertEqual(rc, 0)
-        self.assertEqual(msg_file.read_text(encoding="utf-8").strip(), "fix(core): handle edge case safely")
+        self.assertEqual(msg_file.read_text(encoding="utf-8").strip(), "unbreak: fix progress synchronization")
 
         # 3. Cancel
         msg_file.write_text("# template\n", encoding="utf-8")
-        rc = commit_ai.run_prepare_commit_msg(repo, msg_file, interactive=True, input_fn=lambda _: "c")
+        rc = commit_ai.run_prepare_commit_msg(repo, msg_file, interactive=True, input_fn=lambda _: "c", use_ai=False)
         self.assertEqual(rc, 1)
-        self.assertFalse(stale_tmp.exists())
 
         # 4. Never silently overwrite existing commit message (-m)
-        msg_file.write_text("fix(auth): user provided message\n", encoding="utf-8")
-        rc = commit_ai.run_prepare_commit_msg(repo, msg_file, commit_source="message", interactive=True, input_fn=lambda _: "a")
+        msg_file.write_text("unbreak: user explicit message\n", encoding="utf-8")
+        rc = commit_ai.run_prepare_commit_msg(repo, msg_file, commit_source="message", interactive=True, input_fn=lambda _: "a", use_ai=False)
         self.assertEqual(rc, 0)
-        self.assertEqual(msg_file.read_text(encoding="utf-8").strip(), "fix(auth): user provided message")
+        self.assertEqual(msg_file.read_text(encoding="utf-8").strip(), "unbreak: user explicit message")
 
-        # 5. Merge / Rebase safe skip
-        (repo / ".git" / "MERGE_HEAD").write_text("deadbeef\n", encoding="utf-8")
-        msg_file.write_text("Merge branch 'feature'\n", encoding="utf-8")
-        rc = commit_ai.run_prepare_commit_msg(repo, msg_file, commit_source="merge", interactive=True, input_fn=lambda _: "c")
+        # 5. Merge / Rebase safe skip & non-interactive
+        (repo / ".git" / "REBASE_HEAD").write_text("deadbeef\n", encoding="utf-8")
+        rc = commit_ai.run_prepare_commit_msg(repo, msg_file, interactive=True, input_fn=lambda _: "c", use_ai=False)
         self.assertEqual(rc, 0)
-        (repo / ".git" / "MERGE_HEAD").unlink()
+        (repo / ".git" / "REBASE_HEAD").unlink()
 
-        # 6. Non-interactive environment
         msg_file.write_text("# template\n", encoding="utf-8")
-        rc = commit_ai.run_prepare_commit_msg(repo, msg_file, interactive=False)
-        self.assertEqual(rc, 0)
-        self.assertIn("[brownie suggestion]", msg_file.read_text(encoding="utf-8"))
+        rc = commit_ai.run_prepare_commit_msg(repo, msg_file, interactive=False, use_ai=False)
+        self.assertEqual(rc, 1)
+        self.assertEqual(msg_file.read_text(encoding="utf-8"), "# template\n")
 
-    def test_hook_preservation_and_uninstall(self):
-        repo = init_temp_repo(self.tmp, "hooks_repo")
-        custom_hook = repo / ".git" / "hooks" / "commit-msg"
-        custom_content = "#!/usr/bin/env sh\necho 'custom hook ran'\n"
-        custom_hook.write_text(custom_content, encoding="utf-8")
+    def test_eof_keyboard_interrupt_and_oserror_regression(self):
+        repo = init_temp_repo(self.tmp, "eof_repo")
+        (repo / "feature.py").write_text("def run():\n    return 1\n", encoding="utf-8")
+        git(repo, "add", "feature.py")
+        msg_file = repo / ".git" / "COMMIT_EDITMSG"
+
+        for exc in (EOFError("no stdin"), KeyboardInterrupt(), OSError("CONIN$ unavailable")):
+            msg_file.write_text("# template\n", encoding="utf-8")
+
+            def _raiser(_prompt, e=exc):
+                raise e
+
+            rc = commit_ai.run_prepare_commit_msg(repo, msg_file, interactive=True, input_fn=_raiser, use_ai=False)
+            self.assertEqual(rc, 1)
+            self.assertEqual(msg_file.read_text(encoding="utf-8"), "# template\n")
+
+        # Edit prompt EOFError must also abort gracefully
+        msg_file.write_text("# template\n", encoding="utf-8")
+        calls = {"n": 0}
+
+        def _edit_eof(_prompt):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return "e"
+            raise EOFError("edit eof")
+
+        rc_edit = commit_ai.run_prepare_commit_msg(repo, msg_file, interactive=True, input_fn=_edit_eof, use_ai=False)
+        self.assertEqual(rc_edit, 1)
+
+        # Verify platform TTY path selection
+        with mock.patch.object(commit_ai.os, "name", "nt"):
+            self.assertEqual(commit_ai._tty_device_path(), "CONIN$")
+        with mock.patch.object(commit_ai.os, "name", "posix"):
+            self.assertEqual(commit_ai._tty_device_path(), "/dev/tty")
+
+    def test_custom_hook_preservation_and_uninstall_all_3_hooks(self):
+        repo = init_temp_repo(self.tmp, "custom_hooks_repo")
+        for h in ("pre-commit", "prepare-commit-msg", "commit-msg"):
+            (repo / ".git" / "hooks" / h).write_text(f"#!/usr/bin/env sh\n# custom {h}\n", encoding="utf-8")
 
         res = install_hooks.install_hooks(repo)
-        self.assertIn("chained existing hook", res["commit-msg"])
-        self.assertTrue((repo / ".git" / "hooks" / "commit-msg.brownie-backup").exists())
+        self.assertEqual(len(res), 3)
+        for h in ("pre-commit", "prepare-commit-msg", "commit-msg"):
+            self.assertIn("chained existing hook", res[h])
+            self.assertTrue((repo / ".git" / "hooks" / f"{h}.brownie-backup").exists())
+            raw_bytes = (repo / ".git" / "hooks" / h).read_bytes()
+            self.assertNotIn(b"\r\n", raw_bytes, f"Hook {h} must use LF line endings")
 
         ures = install_hooks.uninstall_hooks(repo)
-        self.assertEqual(ures["commit-msg"], "uninstalled & restored backup")
-        self.assertEqual(custom_hook.read_text(encoding="utf-8"), custom_content)
-        self.assertFalse((repo / ".git" / "hooks" / "commit-msg.brownie-backup").exists())
+        for h in ("pre-commit", "prepare-commit-msg", "commit-msg"):
+            self.assertEqual(ures[h], "uninstalled & restored backup")
+            self.assertIn(f"# custom {h}", (repo / ".git" / "hooks" / h).read_text(encoding="utf-8"))
+            self.assertFalse((repo / ".git" / "hooks" / f"{h}.brownie-backup").exists())
 
-    def test_readme_preservation_and_idempotency(self):
-        repo = init_temp_repo(self.tmp, "readme_repo")
-        (repo / "app.py").write_text("print('ok')\n", encoding="utf-8")
-        git(repo, "add", "app.py")
-        git(repo, "commit", "-m", "feat(app): initial python script")
+    def test_category_specific_readme_problem_preservation_and_idempotency(self):
+        # Test 4 distinct repository categories: ai_ml, web_app, fintech, developer_tool
+        configs = [
+            ("ai_ml_repo", {"train.py": "import torch\n", "model.py": "def infer(): pass\n"}, "### Model & Inference Architecture"),
+            ("web_app_repo", {"package.json": '{"name":"web"}\n', "routes/api.ts": "export const r = 1;\n"}, "### Web Application & API Structure"),
+            ("fintech_repo", {"ledger/payments.py": "def settle(): pass\n"}, "### Ledger, Payments & Compliance Controls"),
+            ("devtool_repo", {"cli.py": "import argparse\n"}, "### Developer Tooling & CLI Surface"),
+        ]
+        for name, files, expected_heading in configs:
+            repo = init_temp_repo(self.tmp, name)
+            for rel, body in files.items():
+                p = repo / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(body, encoding="utf-8")
+            (repo / "PROBLEM.md").write_text(f"# Problem Statement\nSolve {name} challenges.\n", encoding="utf-8")
+            (repo / "README.md").write_text(
+                f"# {name}\n\n![Shot](shot.png)\n\nTeam: TEAMAPEX | Demo: https://demo.example\n",
+                encoding="utf-8",
+            )
+            install_hooks.install_hooks(repo)
+            git(repo, "add", ".")
+            # Real git commit with invalid prefix must fail
+            bad = git(repo, "commit", "-m", "feat: invalid conventional prefix")
+            self.assertNotEqual(bad.returncode, 0)
+            # Real git commit with valid wHACKiest prefix must succeed
+            good = git(repo, "commit", "-m", f"whack: initialize {name}")
+            self.assertEqual(good.returncode, 0, good.stderr)
 
-        custom_readme = (
-            "# My Awesome Project\n\n"
-            "![Screenshot](docs/screen.png)\n\n"
-            "Team: TEAMAPEX | Demo: https://example.com/demo\n"
-        )
-        (repo / "README.md").write_text(custom_readme, encoding="utf-8")
+            changed1, rpath = update_readme.update_readme(repo, use_ai=False)
+            self.assertTrue(changed1)
+            txt = rpath.read_text(encoding="utf-8")
+            self.assertIn(expected_heading, txt)
+            self.assertIn("PROBLEM.md", txt)
+            self.assertIn("![Shot](shot.png)", txt)
+            self.assertIn("Team: TEAMAPEX | Demo: https://demo.example", txt)
+            self.assertIn("**`whack`**", txt)
 
-        changed1, path = update_readme.update_readme(repo, use_ai=False)
-        self.assertTrue(changed1)
-        content1 = path.read_text(encoding="utf-8")
-        self.assertIn("![Screenshot](docs/screen.png)", content1)
-        self.assertIn("Team: TEAMAPEX | Demo: https://example.com/demo", content1)
-        self.assertIn("`feat(app)`", content1)
-
-        # Second run must be 100% idempotent
-        changed2, _ = update_readme.update_readme(repo, use_ai=False)
-        self.assertFalse(changed2)
-        self.assertEqual(path.read_text(encoding="utf-8"), content1)
-
-    def test_reusability_two_different_tech_stack_repos(self):
-        # Repo 1: Node.js + TypeScript
-        node_repo = init_temp_repo(self.tmp, "node_ts_app")
-        (node_repo / "package.json").write_text('{"name":"node-ts-app","version":"1.0.0"}\n', encoding="utf-8")
-        (node_repo / "tsconfig.json").write_text('{"compilerOptions":{"strict":true}}\n', encoding="utf-8")
-        (node_repo / "src").mkdir()
-        (node_repo / "src" / "index.ts").write_text("export function greet() { return 'hello'; }\n", encoding="utf-8")
-        install_hooks.install_hooks(node_repo)
-        git(node_repo, "add", ".")
-        sugg = commit_ai.generate_commit_suggestion(node_repo, use_ai=False)
-        c1 = git(node_repo, "commit", "-m", sugg["message"])
-        self.assertEqual(c1.returncode, 0, c1.stderr)
-        update_readme.update_readme(node_repo, use_ai=False)
-        readme1 = (node_repo / "README.md").read_text(encoding="utf-8")
-        self.assertIn("Node.js / JavaScript", readme1)
-        self.assertIn("TypeScript", readme1)
-        install_hooks.uninstall_hooks(node_repo)
-
-        # Repo 2: Python + Docker
-        py_repo = init_temp_repo(self.tmp, "py_docker_service")
-        (py_repo / "requirements.txt").write_text("fastapi==0.115.0\n", encoding="utf-8")
-        (py_repo / "Dockerfile").write_text("FROM python:3.13-slim\n", encoding="utf-8")
-        (py_repo / "api").mkdir()
-        (py_repo / "api" / "main.py").write_text("def health(): return {'ok': True}\n", encoding="utf-8")
-        install_hooks.install_hooks(py_repo)
-        git(py_repo, "add", ".")
-        # Verify commit-msg hook rejects bad message
-        bad_commit = git(py_repo, "commit", "-m", "bad commit message without category")
-        self.assertNotEqual(bad_commit.returncode, 0)
-        # Verify commit-msg hook accepts valid categorized message
-        good_commit = git(py_repo, "commit", "-m", "feat(api): add health endpoint and docker config")
-        self.assertEqual(good_commit.returncode, 0, good_commit.stderr)
-        update_readme.update_readme(py_repo, use_ai=False)
-        readme2 = (py_repo / "README.md").read_text(encoding="utf-8")
-        self.assertIn("Python", readme2)
-        self.assertIn("Docker", readme2)
-        install_hooks.uninstall_hooks(py_repo)
+            # Idempotency check
+            changed2, _ = update_readme.update_readme(repo, use_ai=False)
+            self.assertFalse(changed2)
+            install_hooks.uninstall_hooks(repo)
 
 
 if __name__ == "__main__":

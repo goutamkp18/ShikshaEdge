@@ -183,22 +183,33 @@ Built with ❤️ by **TEAMAPEX** for **wHACKiest 2026**.
 
 
 <!-- BROWNIE:AUTO-SUMMARY:START -->
-### Project Overview (Auto-Generated)
+### Personalized Project Summary (Auto-Generated)
 
-**ShikshaEdge** is powered by **Flutter / Dart, Python, PostgreSQL / SQL**. Top-level modules: `android-app/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tools/`.
+**ShikshaEdge** (`edtech_mobile`) is built with **Flutter / Dart, Python, PostgreSQL / SQL**. Problem focus: **Team**: TEAMAPEX
 
+- **Repository Category**: `edtech_mobile`
 - **Detected Stack**: Flutter / Dart, Python, PostgreSQL / SQL
-- **Key Directories**: `android-app/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tools/`
+- **Problem Statement Source**: `PROBLEM.md`
+- **Key Directories**: `SHIKSHAEDGE_SUPABASE_HANDOVER/`, `android-app/`, `audio/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tmp_extract/`, `tmp_renders/`, `tools/`
+
+### Verified Platform Capabilities
+
+- **Offline-First Flutter & SQLite App**: Local SQLite (`v3`) storage for profiles, curriculum, BKT mastery, and sync queue.
+- **Bayesian Knowledge Tracing (BKT) & Adaptive Quizzes**: On-device mastery estimation (`L0=0.30, T=0.10, G=0.20, S=0.10`) with live `English | ಕನ್ನಡ | हिन्दी` switching.
+- **Mandatory Classroom Enrollment & Supabase Sync**: Server-side classroom verification (`validate_classroom_code`, `enroll_student_in_classroom`), RLS isolation, and academic-only sync.
+- **Teacher Dashboard Integration**: Documented data contract and `classroom_mastery` RLS view for authorized teachers.
+- **Classes 3–7 Trilingual Bundles (`v1.1.0`)**: 72 chapters and 1,080 trilingual questions packaged with SHA-256 verification.
+- **ElevenLabs Revision Lectures (Scripts & Player Ready)**: 216 trilingual lecture scripts and offline `just_audio` player integrated; paid MP3 synthesis pending approval.
 <!-- BROWNIE:AUTO-SUMMARY:END -->
 
 
 <!-- BROWNIE:RECENT-CHANGES:START -->
-### Recent Categorized Changes
+### Recent wHACKiest Categorized Changes
 
-- `b2b02ca` **`feat(brownie)`**: add demo classrooms, audio pipeline, and Brownie tools
+- `b2b02ca` feat(brownie): add demo classrooms, audio pipeline, and Brownie tools
 - `31fbabf` ShikshaEdge 2.1: mandatory classroom enrollment, trilingual adaptive quizzes, v1.1.0 bundles, and sync metrics
-- `3b0d5cd` **`feat(diagnostics)`**: add live on-device sync diagnostics viewer and timestamped logging
-- `e042de4` **`fix(sync)`**: pre-sync offline student profiles before quiz attempts, normalize difficulty, and add PostgREST diagnostics
-- `55f2dcc` **`fix(android)`**: add INTERNET and ACCESS_NETWORK_STATE permissions and sanitize sync errors
+- `3b0d5cd` feat(diagnostics): add live on-device sync diagnostics viewer and timestamped logging
+- `e042de4` fix(sync): pre-sync offline student profiles before quiz attempts, normalize difficulty, and add PostgREST diagnostics
+- `55f2dcc` fix(android): add INTERNET and ACCESS_NETWORK_STATE permissions and sanitize sync errors
 - `e702f88` Initial commit - ShikshaEdge Offline-First Adaptive Learning Application
 <!-- BROWNIE:RECENT-CHANGES:END -->

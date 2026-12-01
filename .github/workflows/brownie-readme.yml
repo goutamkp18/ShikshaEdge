@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Update README with Brownie (Gemini + Offline Fallback)
+      - name: Update personalized README with Brownie
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
@@ -38,7 +38,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add README.md
-            git commit -m "docs(readme): auto-update project summary [skip ci]"
+            git commit -m "scribble: update personalized README [skip ci]"
             git push
           else
             echo "README.md is already up to date."

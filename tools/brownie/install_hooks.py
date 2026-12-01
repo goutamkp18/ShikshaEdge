@@ -1,16 +1,17 @@
 import argparse
-import os
 import stat
 from pathlib import Path
 
 BROWNIE_MARKER = "# BROWNIE_MANAGED_HOOK"
-HOOK_NAMES = ("prepare-commit-msg", "commit-msg")
+HOOK_NAMES = ("pre-commit", "prepare-commit-msg", "commit-msg")
 TOOLS_DIR = Path(__file__).resolve().parent
 
 
 def _build_hook_script(hook_name: str, repo_root: Path, has_backup: bool) -> str:
     backup_rel = f".git/hooks/{hook_name}.brownie-backup"
-    if hook_name == "prepare-commit-msg":
+    if hook_name == "pre-commit":
+        brownie_cmd = f'python "{(TOOLS_DIR / "commit_ai.py").as_posix()}" --repo "{repo_root.as_posix()}" --pre-commit'
+    elif hook_name == "prepare-commit-msg":
         brownie_cmd = (
             f'python "{(TOOLS_DIR / "commit_ai.py").as_posix()}" '
             f'--repo "{repo_root.as_posix()}" --prepare-msg "$1" --source "${{2:-}}"'
@@ -58,7 +59,8 @@ def install_hooks(repo: Path) -> dict[str, str]:
                 hook_path.replace(backup_path)
                 has_backup = True
 
-        hook_path.write_text(_build_hook_script(hook, repo.resolve(), has_backup), encoding="utf-8")
+        with open(hook_path, "w", encoding="utf-8", newline="\n") as hf:
+            hf.write(_build_hook_script(hook, repo.resolve(), has_backup))
         _make_executable(hook_path)
         status[hook] = "installed (chained existing hook)" if has_backup else "installed"
     return status
@@ -91,7 +93,7 @@ def uninstall_hooks(repo: Path) -> dict[str, str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Install or uninstall Brownie Git hooks safely.")
+    parser = argparse.ArgumentParser(description="Install or uninstall all 3 Brownie Git hooks safely.")
     parser.add_argument("--repo", default=".", help="Path to Git repository")
     parser.add_argument("--uninstall", action="store_true", help="Remove Brownie hooks and restore any backups")
     args = parser.parse_args(argv)

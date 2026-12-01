@@ -4,7 +4,12 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-DEFAULT_MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite")
+DEFAULT_MODELS = (
+    "gemini-3.5-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3.8-flash",
+    "gemini-flash-latest",
+)
 
 
 def load_gemini_api_key(repo_root: Path | None = None) -> str | None:
@@ -42,7 +47,7 @@ def list_supported_models(api_key: str, timeout: int = 8) -> list[str]:
             name = m.get("name", "")
             if "generateContent" in methods and name.startswith("models/gemini-"):
                 short = name.split("/", 1)[1]
-                if "embedding" not in short and "imagen" not in short:
+                if not any(x in short for x in ("embedding", "imagen", "-tts", "-image")):
                     models.append(short)
         return models
     except Exception:
@@ -65,26 +70,36 @@ def resolve_model(api_key: str) -> str:
 def generate_text(prompt: str, api_key: str, model: str | None = None, timeout: int = 15) -> str | None:
     if not api_key:
         return None
-    chosen = model or resolve_model(api_key)
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{chosen}:generateContent?key={api_key}"
+    primary = model or resolve_model(api_key)
+    candidates_to_try = [primary] + [m for m in DEFAULT_MODELS if m != primary]
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 400},
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600},
     }
-    try:
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        candidates = data.get("candidates", [])
-        if not candidates:
+    raw_body = json.dumps(payload).encode("utf-8")
+
+    for chosen in candidates_to_try:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{chosen}:generateContent?key={api_key}"
+        try:
+            req = urllib.request.Request(
+                url,
+                data=raw_body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            candidates = data.get("candidates", [])
+            if not candidates:
+                continue
+            parts = candidates[0].get("content", {}).get("parts", [])
+            text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+            if text:
+                return text
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 429, 500, 503):
+                continue
             return None
-        parts = candidates[0].get("content", {}).get("parts", [])
-        text = "".join(p.get("text", "") for p in parts).strip()
-        return text or None
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError):
-        return None
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+            continue
+    return None

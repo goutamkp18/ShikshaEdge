@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -8,27 +9,27 @@ from pathlib import Path
 from typing import Callable
 
 try:
-    from . import CATEGORIES
+    from . import CATEGORIES, CATEGORY_DESCRIPTIONS
     from .gemini_client import generate_text, load_gemini_api_key
     from .sanitizer import sanitize_diff_for_ai
     from .validate_commit_msg import validate_commit_message
 except ImportError:
-    from __init__ import CATEGORIES
+    from __init__ import CATEGORIES, CATEGORY_DESCRIPTIONS
     from gemini_client import generate_text, load_gemini_api_key
     from sanitizer import sanitize_diff_for_ai
     from validate_commit_msg import validate_commit_message
 
 
 CATEGORY_PRIORITY = {
-    "feat": 9,
-    "fix": 8,
-    "perf": 7,
-    "refactor": 6,
-    "test": 5,
-    "build": 4,
-    "docs": 3,
-    "style": 2,
-    "chore": 1,
+    "brainwave": 9,
+    "whack": 8,
+    "unbreak": 7,
+    "experiment": 6,
+    "blueprint": 5,
+    "tune": 4,
+    "polish": 3,
+    "checkpoint": 2,
+    "scribble": 1,
 }
 
 
@@ -43,67 +44,96 @@ def run_git(repo: Path, args: list[str]) -> str:
     return res.stdout if res.returncode == 0 else ""
 
 
-def is_merge_or_rebase_in_progress(repo: Path) -> bool:
+def _resolve_git_dir(repo: Path) -> Path:
     git_dir_raw = run_git(repo, ["rev-parse", "--git-dir"]).strip()
     if not git_dir_raw:
-        return False
-    git_dir = Path(git_dir_raw) if Path(git_dir_raw).is_absolute() else (repo / git_dir_raw)
+        return repo / ".git"
+    p = Path(git_dir_raw)
+    return p if p.is_absolute() else (repo / p)
+
+
+def is_merge_or_rebase_in_progress(repo: Path) -> bool:
+    git_dir = _resolve_git_dir(repo)
     markers = ("MERGE_HEAD", "REBASE_HEAD", "CHERRY_PICK_HEAD", "rebase-merge", "rebase-apply")
     return any((git_dir / m).exists() for m in markers)
+
+
+def _staged_fingerprint(files: list[str], diff_text: str) -> str:
+    h = hashlib.sha256()
+    h.update("\n".join(sorted(files)).encode("utf-8"))
+    h.update(b"\n---\n")
+    h.update(diff_text.encode("utf-8", errors="replace"))
+    return h.hexdigest()
 
 
 def classify_file_and_diff(file_path: str, diff_chunk: str) -> str:
     fp = file_path.replace("\\", "/").lower()
     fname = Path(fp).name
-
-    # 1. Tests
-    if "/test/" in fp or "/tests/" in fp or fname.startswith("test_") or "_test." in fname or ".test." in fname or ".spec." in fname:
-        return "test"
-    # 2. Build / Dependencies (check before .txt docs so requirements*.txt is build)
-    if fname in (
-        "pubspec.yaml", "pubspec.lock", "package.json", "package-lock.json",
-        "pyproject.toml", "setup.py", "cargo.toml",
-        "go.mod", "pom.xml", "dockerfile", "makefile",
-    ) or (fname.startswith("requirements") and fname.endswith(".txt")) or fname.endswith((".gradle", ".gradle.kts")) or fp.startswith("bundles/"):
-        return "build"
-    # 3. Docs
-    if fp.endswith((".md", ".rst", ".txt")) or "/docs/" in fp:
-        return "docs"
-    # 4. Chore / CI / Tooling
-    if fp.startswith(".github/") or fp.startswith("tools/") or fname in (".gitignore", ".editorconfig", ".env.example"):
-        return "chore"
-    # 5. Style (CSS, formatting, lint configs)
-    if fp.endswith((".css", ".scss")) or fname in (".prettierrc", ".eslintrc", "analysis_options.yaml"):
-        return "style"
-
-    low_diff = diff_chunk.lower()
     added_lines = "\n".join(
         l[1:] for l in diff_chunk.splitlines()
         if l.startswith("+") and not l.startswith("+++")
     ).lower()
+    combined = fp + "\n" + added_lines
 
-    # 6. Fix keywords in added diff
-    if any(k in added_lines for k in ("fix", "bug", "error", "exception", "null check", "crash", "resolve", "patch")):
-        return "fix"
-    # 7. Perf keywords
-    if any(k in added_lines for k in ("cache", "memoize", "optimize", "performance", "debounce", "benchmark", "index")):
-        return "perf"
-    # 8. Refactor keywords
-    if any(k in added_lines for k in ("refactor", "extract", "rename", "cleanup", "simplify", "helper")):
-        return "refactor"
-    # 9. Feature keywords or new code files
-    if any(k in added_lines for k in ("def ", "class ", "function ", "export ", "feature", "add ", "implement", "widget ")):
-        return "feat"
-    # Whitespace-only diff check
-    changed_non_ws = [
-        l[1:].strip() for l in diff_chunk.splitlines()
-        if (l.startswith("+") or l.startswith("-")) and not l.startswith(("+++", "---"))
-    ]
-    if changed_non_ws and all(not x for x in changed_non_ws):
-        return "style"
-    if "fix" in low_diff:
-        return "fix"
-    return "feat"
+    # 1. checkpoint — Testing and validation
+    if (
+        "/test/" in fp or "/tests/" in fp or fname.startswith("test_")
+        or "_test." in fname or ".test." in fname or ".spec." in fname
+        or fname.startswith("verify_") or "unittest" in added_lines or "pytest" in added_lines
+    ):
+        return "checkpoint"
+
+    # 2. scribble — Documentation
+    if fp.endswith((".md", ".rst")) or "/docs/" in fp or fname in ("problem.md", "readme.md"):
+        return "scribble"
+
+    # 3. experiment — Experiments and prototypes (semantic check)
+    if (
+        any(seg in fp for seg in ("/experiment", "/experiments", "/prototype", "/prototypes", "/sandbox", "/poc", "/scratch"))
+        or any(k in combined for k in ("prototype", "experiment", "proof of concept", "poc", "ab_test", "trial", "spike"))
+    ):
+        return "experiment"
+
+    # 4. brainwave — AI/ML implementations (semantic check)
+    if (
+        any(seg in fp for seg in ("/ml/", "/ai/", "/models/", "bkt_engine", "adaptive", "gemini_client", "commit_ai"))
+        or any(k in combined for k in (
+            "bayesian knowledge tracing", "bkt", "neural", "embedding", "transformer",
+            "machine learning", "llm", "gemini", "model.predict", "inference",
+            "adaptive learning", "classifier", "training_data", "pytorch", "tensorflow",
+        ))
+    ):
+        return "brainwave"
+
+    # 5. tune — Performance improvements
+    if any(k in combined for k in ("optimize", "cache", "memoize", "benchmark", "latency", "compress", "index", "performance", "debounce")):
+        return "tune"
+
+    # 6. polish — UI/UX improvements
+    if (
+        fp.endswith((".css", ".scss"))
+        or "/widgets/" in fp or "/theme/" in fp or "_screen." in fname
+        or any(k in added_lines for k in ("theme", "padding", "color", "animation", "layout", "ui", "ux", "tooltip", "accessibility"))
+    ):
+        return "polish"
+
+    # 7. unbreak — Bug fixes
+    if any(k in added_lines for k in ("fix", "bug", "error", "exception", "null check", "crash", "resolve", "patch", "fallback")):
+        return "unbreak"
+
+    # 8. blueprint — Architecture, schemas, migrations, refactoring, build/CI config
+    if (
+        fp.endswith((".sql", ".gradle", ".gradle.kts", ".yml", ".yaml"))
+        or fp.startswith((".github/", "tools/"))
+        or "/services/" in fp or "/repositories/" in fp or "/database/" in fp
+        or fname in ("pubspec.yaml", "package.json", "pyproject.toml", "dockerfile", "makefile")
+        or (fname.startswith("requirements") and fname.endswith(".txt"))
+        or any(k in added_lines for k in ("refactor", "restructure", "architecture", "interface", "schema", "migration", "extract"))
+    ):
+        return "blueprint"
+
+    # 9. whack — New features (default for new app functionality)
+    return "whack"
 
 
 def split_diff_by_file(diff_text: str) -> dict[str, str]:
@@ -118,24 +148,8 @@ def split_diff_by_file(diff_text: str) -> dict[str, str]:
     return {k: "".join(v) for k, v in chunks.items()}
 
 
-def infer_scope(files: list[str]) -> str:
-    if not files:
-        return "repo"
-    top_dirs = []
-    for f in files:
-        parts = Path(f.replace("\\", "/")).parts
-        if len(parts) > 1:
-            top_dirs.append(parts[0].lower())
-        else:
-            top_dirs.append(Path(f).stem.lower())
-    # Clean scope characters
-    most_common = max(set(top_dirs), key=top_dirs.count)
-    cleaned = re.sub(r"[^a-z0-9_\-/]", "-", most_common).strip("-")
-    return cleaned or "repo"
-
-
 def classify_offline(files: list[str], diff_text: str) -> tuple[str, str, list[str]]:
-    """Offline heuristic classifier supporting all 9 categories and mixed-category detection."""
+    """Offline heuristic classifier supporting all 9 mandatory wHACKiest categories."""
     by_file = split_diff_by_file(diff_text)
     file_cats: dict[str, set[str]] = {}
     for f in files:
@@ -143,9 +157,8 @@ def classify_offline(files: list[str], diff_text: str) -> tuple[str, str, list[s
         file_cats.setdefault(cat, set()).add(f)
 
     if not file_cats:
-        return "chore", "chore(repo): update staged files", []
+        return "blueprint", "blueprint: update staged repository files", []
 
-    # Primary category by count, tie-broken by priority
     ranked = sorted(
         file_cats.items(),
         key=lambda kv: (len(kv[1]), CATEGORY_PRIORITY.get(kv[0], 0)),
@@ -153,25 +166,25 @@ def classify_offline(files: list[str], diff_text: str) -> tuple[str, str, list[s
     )
     primary_cat = ranked[0][0]
     secondary_cats = [c for c, _ in ranked[1:]]
-    scope = infer_scope(files)
 
     action_verbs = {
-        "feat": "add",
-        "fix": "fix",
-        "docs": "update",
-        "style": "format",
-        "refactor": "refactor",
-        "perf": "optimize",
-        "test": "add tests for",
-        "build": "update build config for",
-        "chore": "update",
+        "whack": "add",
+        "unbreak": "fix",
+        "polish": "improve",
+        "brainwave": "implement AI logic in",
+        "experiment": "prototype",
+        "blueprint": "restructure",
+        "scribble": "update documentation in",
+        "tune": "optimize",
+        "checkpoint": "add tests for",
     }
     if len(files) == 1:
         target = Path(files[0]).name
     else:
-        target = f"{len(files)} files in {scope}"
+        first_dir = Path(files[0].replace("\\", "/")).parts[0]
+        target = f"{len(files)} files in {first_dir}"
 
-    header = f"{primary_cat}({scope}): {action_verbs[primary_cat]} {target}"
+    header = f"{primary_cat}: {action_verbs[primary_cat]} {target}"
     if len(header) > 72:
         header = header[:69].rstrip() + "..."
 
@@ -198,6 +211,7 @@ def generate_commit_suggestion(
         f.strip() for f in run_git(repo, ["diff", "--cached", "--name-only"]).splitlines() if f.strip()
     ]
     staged_diff = diff_text if diff_text is not None else run_git(repo, ["diff", "--cached"])
+    fingerprint = _staged_fingerprint(staged_files, staged_diff)
 
     safe_files, sanitized_diff, skipped_sensitive = sanitize_diff_for_ai(staged_files, staged_diff)
     offline_cat, offline_msg, secondary = classify_offline(staged_files, staged_diff)
@@ -208,11 +222,12 @@ def generate_commit_suggestion(
     category = offline_cat
 
     if api_key and safe_files:
+        cat_guide = "\n".join(f"- {k}: {v}" for k, v in CATEGORY_DESCRIPTIONS.items())
         prompt = (
-            "Generate a concise Conventional Commit message for the staged changes below.\n"
-            f"Allowed types ONLY: {', '.join(CATEGORIES)}.\n"
-            "Format: <type>(<scope>): <short imperative summary <= 72 chars>\n"
-            "Optionally add a blank line and short bullet points.\n"
+            "Classify the staged Git changes using ONLY the 9 wHACKiest categories below.\n"
+            f"{cat_guide}\n\n"
+            "Required format: <prefix>: <concise imperative summary <= 72 chars>\n"
+            "Optionally include a blank line and brief bullet points.\n"
             "Return JSON ONLY: {\"type\":\"...\",\"message\":\"...\"}\n\n"
             f"Changed files: {', '.join(safe_files)}\n"
             f"Sanitized diff:\n{sanitized_diff}"
@@ -238,11 +253,75 @@ def generate_commit_suggestion(
         "source": source,
         "skipped_sensitive": skipped_sensitive,
         "files": staged_files,
+        "fingerprint": fingerprint,
     }
+
+
+def run_pre_commit(repo: Path, use_ai: bool = True) -> int:
+    """pre-commit hook: analyzes staged changes once and caches result for prepare-commit-msg."""
+    git_dir = _resolve_git_dir(repo)
+    cache_path = git_dir / "BROWNIE_PRECOMMIT_CACHE.json"
+    if is_merge_or_rebase_in_progress(repo):
+        cache_path.unlink(missing_ok=True)
+        return 0
+
+    result = generate_commit_suggestion(repo, use_ai=use_ai)
+    if not result["files"]:
+        cache_path.unlink(missing_ok=True)
+        return 0
+
+    cache_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[brownie pre-commit] Classified staged changes as '{result['category']}' ({result['source']}).")
+    return 0
 
 
 def _extract_non_comment(text: str) -> str:
     return "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#")).strip()
+
+
+def _tty_device_path() -> str:
+    return "CONIN$" if os.name == "nt" else "/dev/tty"
+
+
+def _has_interactive_console() -> bool:
+    if os.environ.get("BROWNIE_NON_INTERACTIVE") == "1" or os.environ.get("CI") == "true":
+        return False
+    if sys.stdin is not None and sys.stdin.isatty():
+        return True
+    try:
+        with open(_tty_device_path(), "r", encoding="utf-8", errors="replace"):
+            return True
+    except OSError:
+        return False
+
+
+def _read_console_line(prompt: str, input_fn: Callable[[str], str] | None = None) -> str:
+    if input_fn is not None:
+        return input_fn(prompt)
+
+    tty_in = _tty_device_path()
+    try:
+        if os.name == "nt":
+            try:
+                with open("CONOUT$", "w", encoding="utf-8", errors="replace") as out:
+                    out.write(prompt)
+                    out.flush()
+            except OSError:
+                sys.stderr.write(prompt)
+                sys.stderr.flush()
+        else:
+            sys.stderr.write(prompt)
+            sys.stderr.flush()
+
+        with open(tty_in, "r", encoding="utf-8", errors="replace") as con:
+            line = con.readline()
+            if line == "":
+                raise EOFError(f"EOF while reading from {tty_in}")
+            return line.rstrip("\r\n")
+    except OSError:
+        if sys.stdin is not None and sys.stdin.isatty():
+            return input(prompt)
+        raise
 
 
 def run_prepare_commit_msg(
@@ -250,17 +329,16 @@ def run_prepare_commit_msg(
     msg_file: Path,
     commit_source: str = "",
     interactive: bool | None = None,
-    input_fn: Callable[[str], str] = input,
+    input_fn: Callable[[str], str] | None = None,
+    use_ai: bool = True,
 ) -> int:
-    # Cleanup any stale temp file first
-    git_dir_raw = run_git(repo, ["rev-parse", "--git-dir"]).strip()
-    git_dir = (Path(git_dir_raw) if Path(git_dir_raw).is_absolute() else (repo / git_dir_raw)) if git_dir_raw else (repo / ".git")
+    git_dir = _resolve_git_dir(repo)
     stale_tmp = git_dir / "BROWNIE_COMMIT_MSG.tmp"
+    cache_path = git_dir / "BROWNIE_PRECOMMIT_CACHE.json"
     if stale_tmp.exists():
         stale_tmp.unlink(missing_ok=True)
 
     try:
-        # 1. Safe skip on merge, rebase, cherry-pick, squash, or amend
         if is_merge_or_rebase_in_progress(repo) or commit_source in ("merge", "squash", "commit"):
             return 0
 
@@ -271,34 +349,86 @@ def run_prepare_commit_msg(
         if commit_source == "message" or existing_body:
             return 0
 
-        result = generate_commit_suggestion(repo)
-        if not result["files"]:
+        staged_files = [
+            f.strip() for f in run_git(repo, ["diff", "--cached", "--name-only"]).splitlines() if f.strip()
+        ]
+        if not staged_files:
             return 0
+        staged_diff = run_git(repo, ["diff", "--cached"])
+        current_fp = _staged_fingerprint(staged_files, staged_diff)
+
+        # Reuse pre-commit cache to prevent duplicate AI API requests
+        result = None
+        if cache_path.exists():
+            try:
+                cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                if cached.get("fingerprint") == current_fp:
+                    result = cached
+            except json.JSONDecodeError:
+                pass
+
+        if result is None:
+            result = generate_commit_suggestion(repo, files=staged_files, diff_text=staged_diff, use_ai=use_ai)
 
         suggested = result["message"]
         stale_tmp.write_text(suggested, encoding="utf-8")
+        header_line = suggested.splitlines()[0]
 
-        is_tty = sys.stdin.isatty() if interactive is None else interactive
+        is_tty = _has_interactive_console() if interactive is None else interactive
         if os.environ.get("BROWNIE_NON_INTERACTIVE") == "1" or os.environ.get("CI") == "true":
             is_tty = False
 
         if not is_tty:
-            # Non-interactive environment: only populate empty template if auto-apply requested;
-            # otherwise leave comments intact so developer sees suggestion safely.
-            if os.environ.get("BROWNIE_AUTO_APPLY") == "1":
-                msg_file.write_text(suggested + "\n", encoding="utf-8")
-            else:
-                commented = "\n".join(f"# [brownie suggestion] {line}" for line in suggested.splitlines())
-                msg_file.write_text(commented + "\n" + existing_raw, encoding="utf-8")
-            return 0
+            print(
+                f"\n[brownie] Suggested commit ({result['source']}):\n---\n{suggested}\n---\n"
+                "[brownie] Interactive terminal unavailable for approval; commit aborted without auto-approving.\n"
+                f'[brownie] Retry explicitly with: git commit -m "{header_line}"',
+                file=sys.stderr,
+            )
+            return 1
 
-        print(f"\n[brownie] Suggested commit ({result['source']}):\n---\n{suggested}\n---")
-        choice = input_fn("Action: [a]pprove / [e]dit / [c]ancel / [k]eep empty? ").strip().lower()
+        # Print suggestion to CONOUT$ on Windows when available so user sees it even if stdout is redirected
+        banner = f"\n[brownie] Suggested commit ({result['source']}):\n---\n{suggested}\n---\n"
+        if os.name == "nt" and input_fn is None:
+            try:
+                with open("CONOUT$", "w", encoding="utf-8", errors="replace") as out:
+                    out.write(banner)
+                    out.flush()
+            except OSError:
+                sys.stderr.write(banner)
+                sys.stderr.flush()
+        else:
+            print(banner, end="")
+
+        try:
+            choice = _read_console_line(
+                "Action: [a]pprove / [e]dit / [c]ancel / [k]eep empty? ",
+                input_fn=input_fn,
+            ).strip().lower()
+        except (EOFError, KeyboardInterrupt, OSError) as exc:
+            print(
+                f"\n[brownie] Console input unavailable ({exc.__class__.__name__}); "
+                "commit aborted without auto-approving.\n"
+                f'[brownie] Retry explicitly with: git commit -m "{header_line}"',
+                file=sys.stderr,
+            )
+            return 1
+
         if choice in ("a", "approve", "y", "yes"):
             msg_file.write_text(suggested + "\n", encoding="utf-8")
             return 0
         if choice in ("e", "edit"):
-            edited = input_fn("Enter commit message (single line or header): ").strip()
+            try:
+                edited = _read_console_line(
+                    "Enter wHACKiest commit message (<prefix>: <description>): ",
+                    input_fn=input_fn,
+                ).strip()
+            except (EOFError, KeyboardInterrupt, OSError) as exc:
+                print(
+                    f"\n[brownie] Edit aborted ({exc.__class__.__name__}). Commit canceled.",
+                    file=sys.stderr,
+                )
+                return 1
             if not edited:
                 print("[brownie] Empty edit; commit canceled.", file=sys.stderr)
                 return 1
@@ -307,16 +437,16 @@ def run_prepare_commit_msg(
         if choice in ("c", "cancel", "q"):
             print("[brownie] Commit canceled by developer.", file=sys.stderr)
             return 1
-        # Keep original/empty for manual editor entry
         return 0
     finally:
-        if stale_tmp.exists():
-            stale_tmp.unlink(missing_ok=True)
+        stale_tmp.unlink(missing_ok=True)
+        cache_path.unlink(missing_ok=True)
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Brownie AI Commit Classifier")
+    parser = argparse.ArgumentParser(description="Brownie wHACKiest Commit Classifier")
     parser.add_argument("--repo", default=".", help="Path to Git repository")
+    parser.add_argument("--pre-commit", action="store_true", help="Run pre-commit analysis & cache")
     parser.add_argument("--prepare-msg", help="Path to COMMIT_EDITMSG when called from prepare-commit-msg hook")
     parser.add_argument("--source", default="", help="Git commit_source ($2)")
     parser.add_argument("--offline", action="store_true", help="Force offline heuristic mode")
@@ -324,8 +454,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     repo = Path(args.repo).resolve()
+    if args.pre_commit:
+        return run_pre_commit(repo, use_ai=not args.offline)
     if args.prepare_msg:
-        return run_prepare_commit_msg(repo, Path(args.prepare_msg), commit_source=args.source)
+        return run_prepare_commit_msg(repo, Path(args.prepare_msg), commit_source=args.source, use_ai=not args.offline)
 
     res = generate_commit_suggestion(repo, use_ai=not args.offline)
     if args.json:
