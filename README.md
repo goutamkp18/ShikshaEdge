@@ -185,12 +185,12 @@ Built with ❤️ by **TEAMAPEX** for **wHACKiest 2026**.
 <!-- BROWNIE:AUTO-SUMMARY:START -->
 ### Personalized Project Summary (Auto-Generated)
 
-**ShikshaEdge** (`edtech_mobile`) is built with **Flutter / Dart, Python, PostgreSQL / SQL**. Problem focus: **Team**: TEAMAPEX
+Developed by TEAMAPEX, ShikshaEdge is an edtech mobile application built with Flutter and Dart for cross-platform accessibility. It utilizes a Python backend supported by a PostgreSQL database to manage educational data and deliver learning content efficiently.
 
 - **Repository Category**: `edtech_mobile`
 - **Detected Stack**: Flutter / Dart, Python, PostgreSQL / SQL
 - **Problem Statement Source**: `PROBLEM.md`
-- **Key Directories**: `SHIKSHAEDGE_SUPABASE_HANDOVER/`, `android-app/`, `audio/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tmp_extract/`, `tmp_renders/`, `tools/`
+- **Key Directories**: `SHIKSHAEDGE_SUPABASE_HANDOVER/`, `android-app/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tools/`
 
 ### Verified Platform Capabilities
 
@@ -206,6 +206,9 @@ Built with ❤️ by **TEAMAPEX** for **wHACKiest 2026**.
 <!-- BROWNIE:RECENT-CHANGES:START -->
 ### Recent wHACKiest Categorized Changes
 
+- `132c14a` **`whack`**: add optional audio, phone registration, and approval
+- `76811a8` **`scribble`**: update documentation and project problem statement
+- `2054e0a` docs(readme): auto-update project summary [skip ci]
 - `b2b02ca` feat(brownie): add demo classrooms, audio pipeline, and Brownie tools
 - `31fbabf` ShikshaEdge 2.1: mandatory classroom enrollment, trilingual adaptive quizzes, v1.1.0 bundles, and sync metrics
 - `3b0d5cd` feat(diagnostics): add live on-device sync diagnostics viewer and timestamped logging
