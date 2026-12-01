@@ -185,12 +185,12 @@ Built with ❤️ by **TEAMAPEX** for **wHACKiest 2026**.
 <!-- BROWNIE:AUTO-SUMMARY:START -->
 ### Personalized Project Summary (Auto-Generated)
 
-ShikshaEdge is an edtech mobile application developed by TEAMAPEX using Flutter and Dart for cross-platform frontend delivery. It relies on a Python backend integrated with a PostgreSQL database to manage educational data, user workflows, and scalable service operations.
+ShikshaEdge is an edtech mobile application built with Flutter and Dart, powered by a Python backend and PostgreSQL database. Developed by TEAMAPEX, the platform delivers scalable and accessible educational solutions on mobile devices.
 
 - **Repository Category**: `edtech_mobile`
 - **Detected Stack**: Flutter / Dart, Python, PostgreSQL / SQL
 - **Problem Statement Source**: `PROBLEM.md`
-- **Key Directories**: `SHIKSHAEDGE_SUPABASE_HANDOVER/`, `android-app/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tools/`
+- **Key Directories**: `SHIKSHAEDGE_SUPABASE_HANDOVER/`, `android-app/`, `audio/`, `bundles/`, `docs/`, `final_audio_bundles/`, `final_split_bundles/`, `narration_scripts/`, `scripts/`, `tools/`
 
 ### Verified Platform Capabilities
 
@@ -199,13 +199,15 @@ ShikshaEdge is an edtech mobile application developed by TEAMAPEX using Flutter 
 - **Mandatory Classroom Enrollment & Supabase Sync**: Server-side classroom verification (`validate_classroom_code`, `enroll_student_in_classroom`), RLS isolation, and academic-only sync.
 - **Teacher Dashboard Integration**: Documented data contract and `classroom_mastery` RLS view for authorized teachers.
 - **Classes 3–7 Trilingual Bundles (`v1.1.0`)**: 72 chapters and 1,080 trilingual questions packaged with SHA-256 verification.
-- **ElevenLabs Revision Lectures (Scripts & Player Ready)**: 216 trilingual lecture scripts and offline `just_audio` player integrated; paid MP3 synthesis pending approval.
+- **ElevenLabs Revision Lectures**: Offline chapter lecture MP3s integrated into the revision player.
 <!-- BROWNIE:AUTO-SUMMARY:END -->
 
 
 <!-- BROWNIE:RECENT-CHANGES:START -->
 ### Recent wHACKiest Categorized Changes
 
+- `71c92de` **`whack`**: trilingual v1.2.1, web preview, school dropdowns, single-QR sync
+- `1ba8804` **`scribble`**: update personalized README [skip ci]
 - `b240c16` **`blueprint`**: Refactor dashboard data loading and snapshot management
 - `dbf95a3` **`polish`**: Increase font size for classroom join header text
 - `3d6abda` **`polish`**: Update classroom card font size and spacing
@@ -214,6 +216,4 @@ ShikshaEdge is an edtech mobile application developed by TEAMAPEX using Flutter 
 - `b3dd402` **`scribble`**: update personalized README [skip ci]
 - `fe1ea10` **`whack`**: add username auth, private storage, and security patch
 - `4477b26` **`scribble`**: update personalized README [skip ci]
-- `132c14a` **`whack`**: add optional audio, phone registration, and approval
-- `76811a8` **`scribble`**: update documentation and project problem statement
 <!-- BROWNIE:RECENT-CHANGES:END -->
