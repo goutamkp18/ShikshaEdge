@@ -455,7 +455,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
                 Expanded(
                   child: Text(
                     'Join Your Classroom',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                   ),
                 ),
               ],
@@ -465,7 +465,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
               'Enter the classroom code provided by your teacher. Once your teacher approves your request, you can download your learning resources.',
               style: TextStyle(fontSize: 13, color: AppColors.secondaryText, height: 1.4),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _codeController,
               textCapitalization: TextCapitalization.characters,
