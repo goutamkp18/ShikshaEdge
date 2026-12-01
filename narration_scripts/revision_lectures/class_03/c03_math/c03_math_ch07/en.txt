@@ -1,0 +1,1 @@
+Let us revise Mental Arithmetic. Add and subtract multiples of 10 and 100 quickly in your head by breaking numbers into tens and ones. For example: To add 43 + 25 mentally: 40+20=60, 3+5=8 -> 68. Remember to avoid this common mistake: Miscounting zeros when adding multiples of 100.

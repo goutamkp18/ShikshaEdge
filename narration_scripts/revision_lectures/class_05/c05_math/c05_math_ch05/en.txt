@@ -1,0 +1,1 @@
+Let us revise Length, Perimeter, Area & Data Handling. Convert length units (1 km = 1000 m, 1 m = 100 cm), compute perimeter/area, and interpret bar graphs. For example: 3 km = 3 × 1000 = 3,000 m. Remember to avoid this common mistake: Multiplying length and breadth to find perimeter instead of adding.

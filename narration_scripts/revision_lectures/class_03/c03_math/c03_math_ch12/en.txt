@@ -1,0 +1,1 @@
+Let us revise Patterns. Patterns follow a repeating or growing rule using shapes, colours, or numbers. For example: 5, 10, 15, 20, ___ -> Rule is +5, so next is 25. Remember to avoid this common mistake: Looking only at the first item instead of checking the rule across 3 items.

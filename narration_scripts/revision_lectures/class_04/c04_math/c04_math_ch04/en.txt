@@ -1,0 +1,1 @@
+Let us revise Multiplication & Division. Multiply 2-digit/3-digit numbers and divide with quotient and remainder. For example: 23 ÷ 4 = 5 with remainder 3 because (4 × 5) + 3 = 23. Remember to avoid this common mistake: Leaving a remainder larger than the divisor.

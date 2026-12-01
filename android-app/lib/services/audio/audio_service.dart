@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -29,6 +30,32 @@ class AudioService {
       _isAssetAvailable = true;
 
       await _player.setAsset(assetPath);
+      return true;
+    } catch (e) {
+      _isAssetAvailable = false;
+      _currentAssetPath = null;
+      return false;
+    }
+  }
+
+  /// Loads and prepares a local extracted MP3 file for offline playback.
+  Future<bool> loadFileAudio(String filePath) async {
+    if (filePath.isEmpty) {
+      _isAssetAvailable = false;
+      _currentAssetPath = null;
+      return false;
+    }
+
+    try {
+      final file = File(filePath);
+      if (!await file.exists() || await file.length() == 0) {
+        _isAssetAvailable = false;
+        _currentAssetPath = null;
+        return false;
+      }
+      _currentAssetPath = filePath;
+      _isAssetAvailable = true;
+      await _player.setFilePath(filePath);
       return true;
     } catch (e) {
       _isAssetAvailable = false;

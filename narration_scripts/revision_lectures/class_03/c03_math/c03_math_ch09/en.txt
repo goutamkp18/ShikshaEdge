@@ -1,0 +1,1 @@
+Let us revise Money (Rupees and Paise). Indian currency uses Rupees (₹) and Paise (p). 1 Rupee equals 100 Paise. For example: Buying a ₹15 notebook and ₹5 pen costs ₹20 total. Remember to avoid this common mistake: Thinking 1 Rupee equals 10 Paise instead of 100 Paise.

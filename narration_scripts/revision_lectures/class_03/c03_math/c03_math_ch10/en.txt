@@ -1,0 +1,1 @@
+Let us revise Measurements (Length, Weight, Time). Length is measured in cm/m, weight in g/kg, and time on a clock in hours and minutes. For example: A pencil is measured in cm, while a classroom length is measured in metres. Remember to avoid this common mistake: Reading the minute hand as the hour hand on an analog clock.

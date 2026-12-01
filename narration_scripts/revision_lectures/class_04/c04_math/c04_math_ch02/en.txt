@@ -1,0 +1,1 @@
+Let us revise 4-Digit Numbers. 4-digit numbers go from 1,000 to 9,999 using Thousands, Hundreds, Tens, and Ones. For example: 4,508 = 4000 + 500 + 0 + 8. Remember to avoid this common mistake: Omitting zero when writing numbers like 'three thousand five' (3005, not 305).

@@ -1,0 +1,1 @@
+Let us revise Number Play, Data Handling & Prime Time. Prime numbers have exactly 2 factors (1 and itself). Composite numbers have >2 factors. 1 is neither prime nor composite. For example: 13 is prime (factors: 1, 13); 12 is composite (factors: 1, 2, 3, 4, 6, 12). Remember to avoid this common mistake: Thinking 1 is a prime number or that 2 is composite.

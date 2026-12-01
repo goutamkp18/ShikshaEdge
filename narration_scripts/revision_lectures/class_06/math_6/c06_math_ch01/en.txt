@@ -1,0 +1,1 @@
+Let us revise Patterns in Mathematics. Mathematics studies patterns in numbers (odd, even, square, triangular numbers) and shapes. For example: 1 + 3 + 5 + 7 = 16, which is 4². Remember to avoid this common mistake: Thinking 1 is not a square number (1 × 1 = 1 is a square number).

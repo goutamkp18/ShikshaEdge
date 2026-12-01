@@ -1,0 +1,1 @@
+Let us revise Perimeter and Area of Simple Geometrical Figures. Perimeter is the total boundary length around a figure; Area is the space enclosed inside it. For example: A square garden of side 5 m has perimeter 4 × 5 = 20 m and area 5 × 5 = 25 sq. m. Remember to avoid this common mistake: Mixing up perimeter (cm/m) and area (sq. cm/sq. m).

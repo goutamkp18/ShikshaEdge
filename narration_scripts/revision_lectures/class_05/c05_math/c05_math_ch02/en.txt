@@ -1,0 +1,1 @@
+Let us revise Factors and Multiples. A factor divides a number exactly with 0 remainder. A multiple is obtained by multiplying a number by 1, 2, 3... For example: 6 is a factor of 18 because 18 ÷ 6 = 3 (remainder 0). Remember to avoid this common mistake: Confusing factors (finite, <= number) with multiples (infinite, >= number).

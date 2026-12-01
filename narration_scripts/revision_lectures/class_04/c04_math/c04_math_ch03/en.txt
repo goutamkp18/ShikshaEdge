@@ -1,0 +1,1 @@
+Let us revise Addition & Subtraction (4-Digit). Add and subtract 4-digit numbers column by column from Ones to Thousands with carrying and borrowing. For example: 2,345 + 1,255 = 3,600. Remember to avoid this common mistake: Forgetting to reduce the borrowed digit in the Thousands column.

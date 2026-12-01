@@ -91,6 +91,11 @@ void main() {
       );
       expect(service.normalizeCode('  cls 06 a '), 'CLS06A');
       expect(service.normalizeCode('ab12'), 'AB12');
+      expect(service.normalizeCode('  class-3-edu '), 'CLASS-3-EDU');
+      expect(service.normalizeCode('Class-4-EDU'), 'CLASS-4-EDU');
+      expect(service.normalizeCode(' CLASS-5-EDU  '), 'CLASS-5-EDU');
+      expect(service.normalizeCode('class-6-edu'), 'CLASS-6-EDU');
+      expect(service.normalizeCode(' Class-7-Edu '), 'CLASS-7-EDU');
     });
 
     test('SyncMetrics and SyncResult track payload bytes, transfer rate, and enrollment status', () {

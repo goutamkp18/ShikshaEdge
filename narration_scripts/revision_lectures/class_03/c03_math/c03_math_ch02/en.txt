@@ -1,0 +1,1 @@
+Let us revise 3-Digit Numbers & Place Value. 3-digit numbers range from 100 to 999 using Hundreds, Tens, and Ones places. For example: In 472: 4 is in Hundreds (400), 7 is in Tens (70), and 2 is in Ones (2). Remember to avoid this common mistake: Writing 300 + 40 + 5 as 300405 instead of 345.

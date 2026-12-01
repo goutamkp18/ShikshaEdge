@@ -180,3 +180,24 @@ flutter build apk --release
 Built with ❤️ by **TEAMAPEX** for **wHACKiest 2026**.
 - Member 1: Android Application Engineer & AI Architect
 - Member 2: Supabase Backend & Teacher Portal Engineer
+
+
+<!-- BROWNIE:AUTO-SUMMARY:START -->
+### Project Overview (Auto-Generated)
+
+**ShikshaEdge** is powered by **Flutter / Dart, Python, PostgreSQL / SQL**. Top-level modules: `android-app/`, `audio/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tmp_extract/`, `tmp_renders/`.
+
+- **Detected Stack**: Flutter / Dart, Python, PostgreSQL / SQL
+- **Key Directories**: `android-app/`, `audio/`, `bundles/`, `docs/`, `narration_scripts/`, `scripts/`, `tmp_extract/`, `tmp_renders/`, `tools/`
+<!-- BROWNIE:AUTO-SUMMARY:END -->
+
+
+<!-- BROWNIE:RECENT-CHANGES:START -->
+### Recent Categorized Changes
+
+- `31fbabf` ShikshaEdge 2.1: mandatory classroom enrollment, trilingual adaptive quizzes, v1.1.0 bundles, and sync metrics
+- `3b0d5cd` **`feat(diagnostics)`**: add live on-device sync diagnostics viewer and timestamped logging
+- `e042de4` **`fix(sync)`**: pre-sync offline student profiles before quiz attempts, normalize difficulty, and add PostgREST diagnostics
+- `55f2dcc` **`fix(android)`**: add INTERNET and ACCESS_NETWORK_STATE permissions and sanitize sync errors
+- `e702f88` Initial commit - ShikshaEdge Offline-First Adaptive Learning Application
+<!-- BROWNIE:RECENT-CHANGES:END -->

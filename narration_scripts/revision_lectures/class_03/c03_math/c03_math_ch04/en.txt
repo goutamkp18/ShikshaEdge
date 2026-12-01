@@ -1,0 +1,1 @@
+Let us revise Subtraction of 3-Digit Numbers. Subtract from Ones to Hundreds. Borrow 1 ten (= 10 ones) when the top digit is smaller. For example: 352 - 127: Borrow 1 ten -> 12-7=5; 4-2=2; 3-1=2 -> 225. Remember to avoid this common mistake: Subtracting the smaller top digit from the bigger bottom digit instead of borrowing.

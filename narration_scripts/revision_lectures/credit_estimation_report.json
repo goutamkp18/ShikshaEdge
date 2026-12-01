@@ -1,0 +1,61 @@
+{
+  "total_chapters": 72,
+  "total_scripts": 216,
+  "total_characters": 64783,
+  "average_chars_per_script": 299.9,
+  "estimated_total_credits": 64783.0,
+  "total_credits_available": 132000,
+  "remaining_reserve_credits": 67217.0,
+  "remaining_reserve_percent": 50.92,
+  "meets_10_percent_reserve_requirement": true,
+  "max_allowed_spend": 118800,
+  "by_language": {
+    "en": {
+      "scripts": 72,
+      "chars": 24148,
+      "credits": 24148.0
+    },
+    "kn": {
+      "scripts": 72,
+      "chars": 23520,
+      "credits": 23520.0
+    },
+    "hi": {
+      "scripts": 72,
+      "chars": 17115,
+      "credits": 17115.0
+    }
+  },
+  "by_class": {
+    "class_03": {
+      "scripts": 78,
+      "chars": 23408,
+      "credits": 23408.0
+    },
+    "class_04": {
+      "scripts": 36,
+      "chars": 10205,
+      "credits": 10205.0
+    },
+    "class_05": {
+      "scripts": 36,
+      "chars": 10166,
+      "credits": 10166.0
+    },
+    "class_06": {
+      "scripts": 33,
+      "chars": 10450,
+      "credits": 10450.0
+    },
+    "class_07": {
+      "scripts": 33,
+      "chars": 10554,
+      "credits": 10554.0
+    }
+  },
+  "pilot_c03_math_ch01": {
+    "scripts": 3,
+    "chars": 1130,
+    "estimated_credits": 1130.0
+  }
+}

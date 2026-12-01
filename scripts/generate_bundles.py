@@ -370,7 +370,7 @@ def build_class_bundle(module_name: str, version_override: str | None = None) ->
     class_id = meta["class_id"]
 
     hindi_seeds = None
-    if meta["version"] == "1.1.0":
+    if meta["version"] in ("1.1.0", "1.2.0"):
         hi_mod_name = f"data.hindi_c{meta['grade']:02d}"
         hindi_seeds = importlib.import_module(hi_mod_name).HINDI_SEEDS
 
@@ -506,6 +506,33 @@ def build_class_bundle(module_name: str, version_override: str | None = None) ->
     }
     (stage / "sources.json").write_text(json.dumps(sources_obj, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    # Copy generated offline revision lecture MP3s for v1.2.0
+    audio_count = 0
+    audio_entries = []
+    if meta["version"] == "1.2.0":
+        class_folder = f"class_{meta['grade']:02d}"
+        src_audio_dir = ROOT / "audio" / class_folder
+        if src_audio_dir.exists():
+            for mp3_path in sorted(src_audio_dir.rglob("*.mp3")):
+                ch_id = mp3_path.parent.name
+                lang = mp3_path.stem
+                rel_audio = f"audio/{class_folder}/{ch_id}/{lang}.mp3"
+                dest_audio = stage / rel_audio
+                dest_audio.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(mp3_path, dest_audio)
+                audio_count += 1
+                audio_entries.append({
+                    "chapter_id": ch_id,
+                    "language": lang,
+                    "file_path": rel_audio,
+                    "file_size_bytes": dest_audio.stat().st_size,
+                    "sha256": sha256_file(dest_audio),
+                })
+        (stage / "audio_manifest.json").write_text(
+            json.dumps({"version": "1.2.0", "class_id": class_id, "audio_count": audio_count, "entries": audio_entries}, indent=2),
+            encoding="utf-8",
+        )
+
     # Write manifest.json
     manifest_obj = {
         "bundle_id": meta["bundle_id"],
@@ -514,14 +541,14 @@ def build_class_bundle(module_name: str, version_override: str | None = None) ->
         "academic_year": meta["academic_year"],
         "version": meta["version"],
         "schema_version": meta["schema_version"],
-        "supported_languages": ["en", "kn", "hi"] if meta["version"] == "1.1.0" else (["en", "kn"] + (["hi"] if meta["grade"] in (6, 7) else [])),
+        "supported_languages": ["en", "kn", "hi"] if meta["version"] in ("1.1.0", "1.2.0") else (["en", "kn"] + (["hi"] if meta["grade"] in (6, 7) else [])),
         "included_subjects": [s["name"] for s in subjects_data],
         "included_chapters": included_chapters,
         "chapter_count": len(included_chapters),
         "question_count": total_questions,
         "revision_page_count": total_revision_pages,
-        "audio_count": 0,
-        "audio_status": "pending",
+        "audio_count": audio_count,
+        "audio_status": "ready" if audio_count > 0 else "pending",
         "curriculum_coverage": meta["curriculum_coverage"],
         "minimum_app_version": meta["minimum_app_version"],
     }
@@ -565,7 +592,7 @@ def build_class_bundle(module_name: str, version_override: str | None = None) ->
         "chapter_count": len(included_chapters),
         "question_count": total_questions,
         "revision_page_count": total_revision_pages,
-        "audio_count": 0,
+        "audio_count": audio_count,
         "curriculum_coverage": meta["curriculum_coverage"],
         "included_subjects": manifest_obj["included_subjects"],
         "status": "published",

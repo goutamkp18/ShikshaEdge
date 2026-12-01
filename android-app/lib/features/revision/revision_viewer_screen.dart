@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/providers/app_providers.dart';
+import 'widgets/revision_audio_player.dart';
 
 class RevisionViewerScreen extends ConsumerStatefulWidget {
   final String classId;
@@ -31,6 +32,8 @@ class _RevisionViewerScreenState extends ConsumerState<RevisionViewerScreen> {
   WebViewController? _controller;
   bool _isLoading = true;
   String? _error;
+  String? _bundleLocalDir;
+  String _effectiveClassId = '';
   final List<String> _diagnostics = [];
 
   String _resolveEffectiveClassId() {
@@ -64,6 +67,8 @@ class _RevisionViewerScreenState extends ConsumerState<RevisionViewerScreen> {
         });
         return;
       }
+      _bundleLocalDir = bundle.localDir;
+      _effectiveClassId = effectiveClassId;
 
       // Normalize and validate local path inside bundle directory
       final normalizedRel = widget.revisionPage.replaceAll('\\', '/');
@@ -245,10 +250,23 @@ class _RevisionViewerScreenState extends ConsumerState<RevisionViewerScreen> {
                 ),
               ),
             )
-          : Stack(
+          : Column(
               children: [
-                if (_controller != null) WebViewWidget(controller: _controller!),
-                if (_isLoading) const Center(child: CircularProgressIndicator()),
+                if (_bundleLocalDir != null)
+                  RevisionAudioPlayer(
+                    bundleLocalDir: _bundleLocalDir!,
+                    classId: _effectiveClassId,
+                    topicId: widget.topicId,
+                    initialLanguage: ref.watch(activeStudentProvider).value?.preferredLanguage ?? 'en',
+                  ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      if (_controller != null) WebViewWidget(controller: _controller!),
+                      if (_isLoading) const Center(child: CircularProgressIndicator()),
+                    ],
+                  ),
+                ),
               ],
             ),
     );
