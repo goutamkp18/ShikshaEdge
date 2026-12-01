@@ -1,0 +1,26 @@
+{
+  "total_expected_chapters": 72,
+  "total_expected_mp3_files": 216,
+  "total_verified_mp3_files": 216,
+  "missing_or_pending": 0,
+  "by_class": {
+    "class_03": 78,
+    "class_04": 36,
+    "class_05": 36,
+    "class_06": 33,
+    "class_07": 33
+  },
+  "by_language": {
+    "en": 72,
+    "kn": 72,
+    "hi": 72
+  },
+  "total_duration_seconds": 5448.78,
+  "total_size_bytes": 43598356,
+  "output_format": "mp3_44100_64",
+  "models": {
+    "en": "eleven_multilingual_v2",
+    "kn": "eleven_v3",
+    "hi": "eleven_multilingual_v2"
+  }
+}

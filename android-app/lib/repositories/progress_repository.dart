@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart';
 import '../core/database/database_helper.dart';
 
 class StudentAnalytics {
@@ -140,7 +141,11 @@ class ProgressRepository {
       FROM attempts a
       JOIN questions q ON a.question_id = q.id
       JOIN topics t ON a.topic_id = t.id
+      JOIN subjects s ON t.subject_id = s.id
+      JOIN students st ON st.id = a.student_id
       WHERE a.student_id = ?
+        AND s.class_id = st.class_id
+        AND a.question_id NOT LIKE 'q_%'
       ORDER BY a.answered_at DESC
       LIMIT 10
     ''', [studentId]);
@@ -180,26 +185,31 @@ class ProgressRepository {
   }
 
   Future<Map<String, dynamic>?> getLastStartedLesson(String studentId) async {
-    final db = await _dbHelper.database;
-    final rows = await db.rawQuery('''
-      SELECT
-        l.id AS lesson_id,
-        l.title AS lesson_title,
-        l.title_kn AS lesson_title_kn,
-        t.id AS topic_id,
-        t.subject_id AS subject_id
-      FROM lesson_progress lp
-      JOIN lessons l ON l.id = lp.lesson_id
-      JOIN topics t ON t.id = l.topic_id
-      JOIN subjects s ON s.id = t.subject_id
-      JOIN students st ON st.id = lp.student_id
-      WHERE lp.student_id = ?
-        AND s.class_id = st.class_id
-      ORDER BY lp.last_read_at DESC
-      LIMIT 1
-    ''', [studentId]);
-    if (rows.isEmpty) return null;
-    return rows.first;
+    try {
+      final db = await _dbHelper.database;
+      final rows = await db.rawQuery('''
+        SELECT
+          l.id AS lesson_id,
+          l.title AS lesson_title,
+          l.title_kn AS lesson_title_kn,
+          t.id AS topic_id,
+          t.subject_id AS subject_id
+        FROM lesson_progress lp
+        JOIN lessons l ON l.id = lp.lesson_id
+        JOIN topics t ON t.id = l.topic_id
+        JOIN subjects s ON s.id = t.subject_id
+        JOIN students st ON st.id = lp.student_id
+        WHERE lp.student_id = ?
+          AND s.class_id = st.class_id
+        ORDER BY COALESCE(lp.last_read_at, lp.completed_at, '') DESC
+        LIMIT 1
+      ''', [studentId]);
+      if (rows.isEmpty) return null;
+      return rows.first;
+    } catch (e) {
+      debugPrint('[ProgressRepository] getLastStartedLesson skipped: $e');
+      return null;
+    }
   }
 
   Future<int> _calculateStreakDays(String studentId) async {

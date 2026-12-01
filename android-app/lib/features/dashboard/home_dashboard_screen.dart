@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
@@ -53,6 +54,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
   bool _isCancellingRequest = false;
   bool _isRefreshingStatus = false;
   bool _audioPromptSkipped = false;
+  bool _showingApprovalDialog = false;
   String? _requestError;
 
   RealtimeChannel? _realtimeChannel;
@@ -123,12 +125,45 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
     final authoritativeClassId = enrollment.classId ?? student.classId;
 
     final results = await Future.wait([
-      contentRepo.getSubjectsForClass(authoritativeClassId),
-      progressRepo.getAnalyticsForStudent(student.id),
-      progressRepo.getLastStartedLesson(student.id),
-      syncService.getSyncState(),
-      bundleManager.getInstalledBundle(authoritativeClassId),
-      bundleManager.getInstalledAudioBundle(authoritativeClassId),
+      contentRepo.getSubjectsForClass(authoritativeClassId).catchError((e) {
+        debugPrint('[Dashboard] getSubjectsForClass error: $e');
+        return const <Subject>[];
+      }),
+      progressRepo.getAnalyticsForStudent(student.id).catchError((e) {
+        debugPrint('[Dashboard] getAnalyticsForStudent error: $e');
+        return StudentAnalytics(
+          overallMastery: 0.0,
+          hasAssessmentEvidence: false,
+          totalAttempts: 0,
+          correctAttempts: 0,
+          accuracyPercentage: 0.0,
+          streakDays: 0,
+          completedLessonsCount: 0,
+          topicSummaries: const [],
+          recentAttempts: const [],
+          masteryHistorySpots: const [],
+        );
+      }),
+      progressRepo.getLastStartedLesson(student.id).catchError((e) {
+        debugPrint('[Dashboard] getLastStartedLesson error: $e');
+        return null;
+      }),
+      syncService.getSyncState().catchError((e) {
+        debugPrint('[Dashboard] getSyncState error: $e');
+        return SyncResult(
+          status: SyncStatus.failed,
+          pendingCount: 0,
+          message: 'Sync status unavailable',
+        );
+      }),
+      bundleManager.getInstalledBundle(authoritativeClassId).catchError((e) {
+        debugPrint('[Dashboard] getInstalledBundle error: $e');
+        return null;
+      }),
+      bundleManager.getInstalledAudioBundle(authoritativeClassId).catchError((e) {
+        debugPrint('[Dashboard] getInstalledAudioBundle error: $e');
+        return null;
+      }),
     ]);
 
     final installedBundle = results[4] as InstalledBundleInfo?;
@@ -250,7 +285,9 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
       body: SafeArea(
         child: studentAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(child: Text('Error loading profile: $err')),
+          error: (_, __) => const Center(
+            child: Text('Unable to load student profile. Please restart or retry.'),
+          ),
           data: (student) {
             if (student == null) {
               return Center(
@@ -302,11 +339,15 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
                 final hasEvidence = analytics?.hasAssessmentEvidence == true;
                 final masteryText = hasEvidence
                     ? '${((analytics?.overallMastery ?? 0) * 100).toInt()}%'
-                    : 'Not assessed yet';
+                    : 'Not assessed';
                 final streak = analytics?.streakDays ?? 0;
                 final isCurriculumInstalled = isApproved && installedBundle != null;
                 final metaSubjects =
                     data?.remoteCurriculumCatalog?.includedSubjects ?? const <String>[];
+
+                if (isApproved && !isCurriculumInstalled && !_showingApprovalDialog) {
+                  _maybeShowOneTimeApprovalDialog(student, enrollment);
+                }
 
                 return RefreshIndicator(
                   onRefresh: _refreshDashboard,
@@ -394,7 +435,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
                             enrollment.status == ClassroomEnrollmentStatus.cancelled)
                           _buildJoinClassroomCard(student)
                         else if (!isCurriculumInstalled)
-                          _buildClassroomReadyCard(
+                          _buildCompactDownloadReminderCard(
                             context: context,
                             enrollment: enrollment,
                             classId: enrollment.classId ?? student.classId,
@@ -465,7 +506,9 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
                                   ? 'Locked'
                                   : (isCurriculumInstalled
                                       ? '${subjects.length} Available'
-                                      : '${metaSubjects.length} Available'),
+                                      : (metaSubjects.isNotEmpty
+                                          ? '${metaSubjects.length} Available'
+                                          : 'Download Required')),
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: AppColors.secondaryText,
@@ -844,7 +887,80 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
     );
   }
 
-  Widget _buildClassroomReadyCard({
+  Future<void> _maybeShowOneTimeApprovalDialog(
+    Student student,
+    StudentEnrollmentState enrollment,
+  ) async {
+    final approvalKey =
+        'approved_popup_ack_${student.id}_${enrollment.classroomId ?? enrollment.code ?? student.classId}';
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(approvalKey) == true || !mounted || _showingApprovalDialog) {
+      return;
+    }
+    _showingApprovalDialog = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) {
+        _showingApprovalDialog = false;
+        return;
+      }
+      await prefs.setBool(approvalKey, true);
+      final gradeLabel =
+          (enrollment.classId ?? student.classId).toUpperCase().replaceAll('_', ' ');
+      final sectionLabel =
+          (enrollment.section != null && enrollment.section!.isNotEmpty)
+              ? ' • Section ${enrollment.section}'
+              : '';
+      if (!mounted) return;
+      final goDownload = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.verified_rounded, color: AppColors.successGreen),
+              SizedBox(width: 8),
+              Expanded(child: Text('Classroom Approved!')),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${enrollment.classroomName ?? 'Your Classroom'} ($gradeLabel$sectionLabel)',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Your teacher has accepted your classroom join request. You can now download your grade\'s learning resources for offline study.',
+                style: TextStyle(fontSize: 13, height: 1.4),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Later'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.successGreen,
+                minimumSize: const Size(0, 42),
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Download Resources'),
+            ),
+          ],
+        ),
+      );
+      _showingApprovalDialog = false;
+      if (goDownload == true && mounted) {
+        context.push('/content-packs');
+      }
+    });
+  }
+
+  Widget _buildCompactDownloadReminderCard({
     required BuildContext context,
     required StudentEnrollmentState enrollment,
     required String classId,
@@ -853,83 +969,55 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
   }) {
     final sizeText = catalog != null
         ? '${(catalog.fileSizeBytes / 1024).toStringAsFixed(1)} KB'
-        : 'Available online';
-    final subjCountText =
-        catalog != null ? '${catalog.includedSubjects.length} Subjects' : 'Subjects ready';
-    final chaptersText = catalog != null ? '${catalog.chapterCount} Chapters' : 'Class curriculum';
-    final questionsText =
-        catalog != null ? '${catalog.questionCount} Questions' : 'Adaptive quizzes';
-    final audioText = audioCatalog != null
-        ? 'Optional Audio: ${audioCatalog.audioCount} lectures (${(audioCatalog.fileSizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB)'
-        : 'Optional Audio: Available after curriculum install';
+        : 'Ready';
+    final chaptersText = catalog != null ? '${catalog.chapterCount} ch' : '';
+    final questionsText = catalog != null ? '${catalog.questionCount} Qs' : '';
+    final metaLine = [
+      if (chaptersText.isNotEmpty) chaptersText,
+      if (questionsText.isNotEmpty) questionsText,
+      sizeText,
+    ].join(' • ');
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: const Color(0xFFF0FDF4),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.successGreen),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              const Icon(Icons.verified_rounded, color: AppColors.successGreen, size: 24),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Your Classroom Is Ready!',
+          const Icon(Icons.download_for_offline_rounded, color: AppColors.successGreen, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${classId.toUpperCase().replaceAll('_', ' ')} • All Subjects (${enrollment.classroomName ?? 'Classroom Approved'})',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: Colors.green.shade900,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Classroom: ${enrollment.classroomName ?? 'Approved Classroom'}'
-            '${enrollment.section != null && enrollment.section!.isNotEmpty ? ' • Section ${enrollment.section}' : ''}',
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          ),
-          Text(
-            'Grade: ${classId.toUpperCase().replaceAll('_', ' ')}',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '$subjCountText • $chaptersText • $questionsText • Size: $sizeText',
-            style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            audioText,
-            style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Curriculum Status: Not Installed',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFFD97706),
+                const SizedBox(height: 2),
+                Text(
+                  'Download full ${classId.toUpperCase().replaceAll('_', ' ')} curriculum ($metaLine) to start offline learning.',
+                  style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 14),
-          ElevatedButton.icon(
+          const SizedBox(width: 8),
+          ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.successGreen,
-              minimumSize: const Size(double.infinity, 46),
+              minimumSize: const Size(0, 38),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
             onPressed: () => context.push('/content-packs'),
-            icon: const Icon(Icons.download_for_offline_rounded, size: 20),
-            label: const Text(
-              'Download Class Resources',
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
+            child: const Text('Download', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -1319,8 +1407,8 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen>
                     fontWeight: FontWeight.w800,
                     color: AppColors.primaryText,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                  softWrap: true,
                 ),
                 Text(
                   label,

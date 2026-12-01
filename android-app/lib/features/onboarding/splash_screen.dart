@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,10 +15,14 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends ConsumerState<SplashScreen>
+    with SingleTickerProviderStateMixin {
   late AnimationController _animController;
   late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
+
+  String? _startupError;
+  bool _isInitializing = true;
 
   @override
   void initState() {
@@ -38,26 +43,59 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
   }
 
   Future<void> _initializeApp() async {
-    // 1. Initialize local SQLite and seed bundled content pack
-    await DatabaseHelper.instance.database;
-    await DatabaseHelper.instance.seedInitialContentPack();
+    if (mounted) {
+      setState(() {
+        _isInitializing = true;
+        _startupError = null;
+      });
+    }
 
-    // 2. Check onboarding status and active student profile
-    final prefs = await SharedPreferences.getInstance();
-    final onboardingDone = prefs.getBool(AppConfig.keyOnboardingCompleted) ?? false;
-    final activeStudent = await ref.read(studentRepositoryProvider).getActiveStudent();
+    try {
+      debugPrint('[Startup] 1/5 Opening local SQLite database...');
+      await DatabaseHelper.instance.database.timeout(
+        const Duration(seconds: 15),
+        onTimeout: () => throw TimeoutException('Local database initialization timed out.'),
+      );
 
-    // Short pleasant delay to display brand identity
-    await Future.delayed(const Duration(milliseconds: 1000));
+      debugPrint('[Startup] 2/5 Running legacy demo curriculum cleanup...');
+      await DatabaseHelper.instance.purgeLegacyDemoContent().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw TimeoutException('Database cleanup timed out.'),
+      );
 
-    if (!mounted) return;
+      debugPrint('[Startup] 3/5 Loading SharedPreferences...');
+      final prefs = await SharedPreferences.getInstance().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw TimeoutException('Preferences initialization timed out.'),
+      );
+      final onboardingDone = prefs.getBool(AppConfig.keyOnboardingCompleted) ?? false;
 
-    if (!onboardingDone) {
-      context.go('/onboarding');
-    } else if (activeStudent == null) {
-      context.go('/register');
-    } else {
-      context.go('/home');
+      debugPrint('[Startup] 4/5 Retrieving active student profile...');
+      final activeStudent = await ref
+          .read(studentRepositoryProvider)
+          .getActiveStudent()
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () => throw TimeoutException('Student profile lookup timed out.'),
+          );
+
+      // Short pleasant delay to display brand identity
+      await Future.delayed(const Duration(milliseconds: 600));
+
+      if (!mounted) return;
+
+      final targetRoute = !onboardingDone
+          ? '/onboarding'
+          : (activeStudent == null ? '/register' : '/home');
+      debugPrint('[Startup] 5/5 Startup complete. Navigating to $targetRoute');
+      context.go(targetRoute);
+    } catch (e, stack) {
+      debugPrint('[Startup] Initialization failed: $e\n$stack');
+      if (!mounted) return;
+      setState(() {
+        _isInitializing = false;
+        _startupError = e.toString().replaceFirst('Exception: ', '');
+      });
     }
   }
 
@@ -72,69 +110,110 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
     return Scaffold(
       backgroundColor: AppColors.primaryIndigo,
       body: Center(
-        child: FadeTransition(
-          opacity: _fadeAnimation,
-          child: ScaleTransition(
-            scale: _scaleAnimation,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Educational App Icon
-                Container(
-                  width: 104,
-                  height: 104,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(28),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.18),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: FadeTransition(
+            opacity: _fadeAnimation,
+            child: ScaleTransition(
+              scale: _scaleAnimation,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 104,
+                    height: 104,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.18),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.school_rounded,
+                        size: 56,
+                        color: AppColors.primaryIndigo,
                       ),
-                    ],
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.school_rounded,
-                      size: 56,
-                      color: AppColors.primaryIndigo,
                     ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'ShikshaEdge',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: 0.5,
+                  const SizedBox(height: 24),
+                  const Text(
+                    'ShikshaEdge',
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: 0.5,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 32),
-                  child: Text(
-                    'Internet may stop. Education shouldn\'t.',
-                    textAlign: TextAlign.center,
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Offline-First Adaptive Learning',
                     style: TextStyle(
                       fontSize: 15,
+                      color: Color(0xFFE0E7FF),
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFFC7D2FE),
                     ),
                   ),
-                ),
-                const SizedBox(height: 48),
-                const SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.8,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                ),
-              ],
+                  const SizedBox(height: 40),
+                  if (_isInitializing)
+                    const SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 3,
+                      ),
+                    )
+                  else if (_startupError != null)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.error_outline_rounded,
+                            color: AppColors.errorRed,
+                            size: 32,
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Startup Failed',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primaryText,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _startupError!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          ElevatedButton.icon(
+                            onPressed: _initializeApp,
+                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                            label: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

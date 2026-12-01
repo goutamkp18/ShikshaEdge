@@ -1,0 +1,56 @@
+[
+  {
+    "filename": "class_03_v1.2.0.zip",
+    "path": "D:\\ShikshaEdge\\final_audio_bundles\\class_03_v1.2.0.zip",
+    "size_bytes": 15658621,
+    "size_mb": 14.93,
+    "mp3_count": 78,
+    "sha256": "5a8eb4cc904fabeeac0c9870c79d73f44949e01717961aed22e79e4c4ddaec24",
+    "integrity": "PASS"
+  },
+  {
+    "filename": "class_04_v1.2.0.zip",
+    "path": "D:\\ShikshaEdge\\final_audio_bundles\\class_04_v1.2.0.zip",
+    "size_bytes": 6866890,
+    "size_mb": 6.55,
+    "mp3_count": 36,
+    "sha256": "e72c6642b0c7d067367b693c06bb7418e46b685b7a8a65d3c2f620303c4d62cd",
+    "integrity": "PASS"
+  },
+  {
+    "filename": "class_05_v1.2.0.zip",
+    "path": "D:\\ShikshaEdge\\final_audio_bundles\\class_05_v1.2.0.zip",
+    "size_bytes": 6874510,
+    "size_mb": 6.56,
+    "mp3_count": 36,
+    "sha256": "bf87d1be980fa2fcb2410719fd57cefd92d661570188b52c0d32a8abb4c4f87e",
+    "integrity": "PASS"
+  },
+  {
+    "filename": "class_06_v1.2.0.zip",
+    "path": "D:\\ShikshaEdge\\final_audio_bundles\\class_06_v1.2.0.zip",
+    "size_bytes": 6944477,
+    "size_mb": 6.62,
+    "mp3_count": 33,
+    "sha256": "cc0a20eeb822ff6727f2d8f97aed9ce8cbf1bd998e8a236a02e42e884fe1e1c7",
+    "integrity": "PASS"
+  },
+  {
+    "filename": "class_07_v1.2.0.zip",
+    "path": "D:\\ShikshaEdge\\final_audio_bundles\\class_07_v1.2.0.zip",
+    "size_bytes": 7144060,
+    "size_mb": 6.81,
+    "mp3_count": 33,
+    "sha256": "b3c0747f89532926f06faf16df9e1c53e547dc370a7cf5014ee8bd3fdbb72443",
+    "integrity": "PASS"
+  },
+  {
+    "filename": "ShikshaEdge_All_Revision_Audio.zip",
+    "path": "D:\\ShikshaEdge\\final_audio_bundles\\ShikshaEdge_All_Revision_Audio.zip",
+    "size_bytes": 43236392,
+    "size_mb": 41.23,
+    "mp3_count": 216,
+    "sha256": "8bf7470e5f59455268edce649a0b42fda3d392b60f58762e51e72059352bfa98",
+    "integrity": "PASS"
+  }
+]

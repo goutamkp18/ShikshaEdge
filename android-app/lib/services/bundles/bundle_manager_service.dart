@@ -1,16 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config/app_config.dart';
 import '../../core/database/database_helper.dart';
+import '../../core/platform/platform_io.dart';
 import '../connectivity/connectivity_service.dart';
 import '../synchronization/sync_service.dart';
 
@@ -320,7 +320,16 @@ class BundleManagerService {
     final map = <String, InstalledBundleInfo>{};
     for (var r in rows) {
       final info = InstalledBundleInfo.fromMap(r);
-      map[info.classId] = info;
+      final subjCount = Sqflite.firstIntValue(
+            await db.rawQuery(
+              'SELECT COUNT(*) FROM subjects WHERE class_id = ?',
+              [info.classId],
+            ),
+          ) ??
+          0;
+      if (subjCount > 0) {
+        map[info.classId] = info;
+      }
     }
     return map;
   }
@@ -333,10 +342,20 @@ class BundleManagerService {
       whereArgs: [classId],
     );
     if (rows.isEmpty) return null;
+    final subjCount = Sqflite.firstIntValue(
+          await db.rawQuery(
+            'SELECT COUNT(*) FROM subjects WHERE class_id = ?',
+            [classId],
+          ),
+        ) ??
+        0;
+    if (subjCount == 0) return null;
     return InstalledBundleInfo.fromMap(rows.first);
   }
 
   /// Fetch published bundle catalogue from Supabase with explicit 15s timeout.
+  /// Uses get_published_resource_catalog() RPC for all-grade descriptive metadata,
+  /// falling back to direct table SELECT if the RPC is not yet deployed.
   Future<List<BundleCatalogItem>> fetchPublishedCatalogue() async {
     final isOnline = await _connectivity.checkIsOnline();
     if (!isOnline) {
@@ -354,6 +373,20 @@ class BundleManagerService {
       onTimeout: () => throw TimeoutException('Authentication timed out while checking bundles.'),
     );
 
+    try {
+      final rpcRes = await client
+          .rpc('get_published_resource_catalog')
+          .timeout(const Duration(seconds: 15));
+      if (rpcRes is Map && rpcRes['curriculum'] is List) {
+        final parsed = (rpcRes['curriculum'] as List)
+            .map((r) => BundleCatalogItem.fromMap(Map<String, dynamic>.from(r as Map)))
+            .toList();
+        return _selectLatestByClass(parsed);
+      }
+    } catch (e) {
+      debugPrint('[BundleManager] get_published_resource_catalog fallback: $e');
+    }
+
     final rows = await client
         .from('content_bundles')
         .select()
@@ -364,9 +397,35 @@ class BundleManagerService {
           onTimeout: () => throw TimeoutException('Timed out fetching bundle catalogue.'),
         );
 
-    return (rows as List)
+    final parsed = (rows as List)
         .map((r) => BundleCatalogItem.fromMap(Map<String, dynamic>.from(r)))
         .toList();
+    return _selectLatestByClass(parsed);
+  }
+
+  int _compareSemVer(String a, String b) {
+    final pa = a.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final pb = b.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final len = pa.length > pb.length ? pa.length : pb.length;
+    for (int i = 0; i < len; i++) {
+      final va = i < pa.length ? pa[i] : 0;
+      final vb = i < pb.length ? pb[i] : 0;
+      if (va != vb) return va.compareTo(vb);
+    }
+    return 0;
+  }
+
+  List<BundleCatalogItem> _selectLatestByClass(List<BundleCatalogItem> items) {
+    final latest = <String, BundleCatalogItem>{};
+    for (final item in items) {
+      final existing = latest[item.classId];
+      if (existing == null || _compareSemVer(item.version, existing.version) > 0) {
+        latest[item.classId] = item;
+      }
+    }
+    final result = latest.values.toList()
+      ..sort((a, b) => a.classId.compareTo(b.classId));
+    return result;
   }
 
   Future<BundleCatalogItem?> fetchBundleForClass(String classId) async {
@@ -452,8 +511,7 @@ class BundleManagerService {
     _activeDownloads.add(item.classId);
 
     final totalSw = Stopwatch()..start();
-    Directory? tmpExtractDir;
-    File? tmpZipFile;
+    String? stagingDirPath;
     http.Client? httpClient;
 
     try {
@@ -474,14 +532,8 @@ class BundleManagerService {
         const Duration(seconds: 15),
         onTimeout: () => throw TimeoutException('Authentication timed out.'),
       );
-      final accessToken = client.auth.currentSession?.accessToken;
 
-      final supportDir = await getApplicationSupportDirectory();
-      final tmpRoot = Directory(p.join(supportDir.path, 'tmp_bundles'));
-      if (!await tmpRoot.exists()) await tmpRoot.create(recursive: true);
-
-      tmpZipFile = File(p.join(tmpRoot.path, '${item.classId}_${item.version}.zip'));
-      if (await tmpZipFile.exists()) await tmpZipFile.delete();
+      final supportPath = await getAppSupportPath();
 
       // 1. Stream download from private storage with real byte progress, speed (KB/s), and timeout
       final dlSw = Stopwatch()..start();
@@ -507,13 +559,13 @@ class BundleManagerService {
 
       final totalBytes = streamedResp.contentLength ?? item.fileSizeBytes;
       int received = 0;
-      final sink = tmpZipFile.openWrite();
+      final zipBuffer = BytesBuilder(copy: false);
 
       await for (final chunk in streamedResp.stream.timeout(
         const Duration(seconds: 30),
         onTimeout: (sinkCtrl) => sinkCtrl.addError(TimeoutException('Download stream stalled.')),
       )) {
-        sink.add(chunk);
+        zipBuffer.add(chunk);
         received += chunk.length;
         if (totalBytes > 0) {
           final pct = (received / totalBytes).clamp(0.0, 1.0);
@@ -526,8 +578,6 @@ class BundleManagerService {
           );
         }
       }
-      await sink.flush();
-      await sink.close();
       dlSw.stop();
 
       final dlDurationMs = dlSw.elapsedMilliseconds;
@@ -536,106 +586,91 @@ class BundleManagerService {
       // 2. Validate file size and SHA-256 hash
       final chkSw = Stopwatch()..start();
       onProgress?.call(BundleInstallStage.verifying, 0.75, 'Verifying SHA-256 checksum...');
-      final actualSize = await tmpZipFile.length();
+      final zipBytes = zipBuffer.takeBytes();
+      final actualSize = zipBytes.length;
       if (item.fileSizeBytes > 0 && actualSize != item.fileSizeBytes) {
         throw Exception('Downloaded size mismatch ($actualSize vs ${item.fileSizeBytes} bytes).');
       }
 
-      final zipBytes = await tmpZipFile.readAsBytes();
       final actualSha = sha256.convert(zipBytes).toString();
       if (actualSha.toLowerCase() != item.sha256Hash.toLowerCase()) {
         throw Exception('Checksum mismatch: expected ${item.sha256Hash.substring(0, 12)}..., got ${actualSha.substring(0, 12)}...');
       }
 
-      // 3. Extract safely to temporary directory with ZIP-slip & size protection
+      // 3. Extract safely with ZIP-slip & size protection
       final extSw = Stopwatch()..start();
       onProgress?.call(BundleInstallStage.extracting, 0.82, 'Extracting revision assets...');
-      tmpExtractDir = Directory(p.join(tmpRoot.path, '${item.classId}_extract'));
-      if (await tmpExtractDir.exists()) await tmpExtractDir.delete(recursive: true);
-      await tmpExtractDir.create(recursive: true);
+      final targetPath = p.join(supportPath, 'bundles', item.classId);
+      stagingDirPath = p.join(supportPath, 'tmp_bundles', '${item.classId}_extract');
+      await deleteDirIfExists(stagingDirPath);
+      await ensureDirExists(stagingDirPath);
 
       final archive = ZipDecoder().decodeBytes(zipBytes);
       int totalExtracted = 0;
+      final extractedMap = <String, Uint8List>{};
       for (final file in archive) {
         if (!file.isFile) continue;
         if (!isSafeZipPath(file.name)) {
           throw Exception('Unsafe ZIP entry path rejected: ${file.name}');
         }
-        final data = file.content as List<int>;
+        final data = Uint8List.fromList(file.content as List<int>);
         totalExtracted += data.length;
         if (totalExtracted > maxExtractedBytes) {
           throw Exception('Bundle exceeds maximum allowed extraction size.');
         }
-        final outFile = File(p.join(tmpExtractDir.path, file.name));
-        await outFile.parent.create(recursive: true);
-        await outFile.writeAsBytes(data, flush: true);
+        extractedMap[file.name] = data;
       }
       extSw.stop();
 
       // 4. Validate manifest & internal checksums
-      final manifestFile = File(p.join(tmpExtractDir.path, 'manifest.json'));
-      final contentFile = File(p.join(tmpExtractDir.path, 'content.json'));
-      final checksumsFile = File(p.join(tmpExtractDir.path, 'checksums.json'));
+      final manifestBytes = extractedMap['manifest.json'];
+      final contentBytes = extractedMap['content.json'];
+      final checksumsBytes = extractedMap['checksums.json'];
 
-      if (!await manifestFile.exists() || !await contentFile.exists() || !await checksumsFile.exists()) {
+      if (manifestBytes == null || contentBytes == null || checksumsBytes == null) {
         throw Exception('Invalid bundle structure: missing manifest, content, or checksums.');
       }
 
-      final manifest = json.decode(await manifestFile.readAsString()) as Map<String, dynamic>;
+      final manifest = json.decode(utf8.decode(manifestBytes)) as Map<String, dynamic>;
       if (manifest['class_id'] != item.classId) {
         throw Exception('Manifest class mismatch.');
       }
 
-      final checksums = json.decode(await checksumsFile.readAsString()) as Map<String, dynamic>;
+      final checksums = json.decode(utf8.decode(checksumsBytes)) as Map<String, dynamic>;
       for (final entry in checksums.entries) {
         if (!isSafeZipPath(entry.key)) {
           throw Exception('Invalid checksum path: ${entry.key}');
         }
-        final target = File(p.join(tmpExtractDir.path, entry.key));
-        if (!await target.exists()) {
+        final targetBytes = extractedMap[entry.key];
+        if (targetBytes == null) {
           throw Exception('Missing extracted file: ${entry.key}');
         }
-        final fileHash = sha256.convert(await target.readAsBytes()).toString();
+        final fileHash = sha256.convert(targetBytes).toString();
         if (fileHash != entry.value) {
           throw Exception('File integrity check failed for ${entry.key}.');
         }
       }
       chkSw.stop();
 
-      // 5. Move validated assets to permanent app-private bundle directory
+      // 5. Persist validated assets to app-private bundle directory / web virtual store
       final impSw = Stopwatch()..start();
       onProgress?.call(BundleInstallStage.importing, 0.90, 'Importing into offline database...');
-      final bundlesRoot = Directory(p.join(supportDir.path, 'bundles'));
-      if (!await bundlesRoot.exists()) await bundlesRoot.create(recursive: true);
-
-      final targetDir = Directory(p.join(bundlesRoot.path, item.classId));
-      final backupDir = Directory(p.join(bundlesRoot.path, '${item.classId}_backup'));
-      if (await backupDir.exists()) await backupDir.delete(recursive: true);
-      if (await targetDir.exists()) await targetDir.rename(backupDir.path);
-
-      try {
-        await tmpExtractDir.rename(targetDir.path);
-      } catch (e) {
-        if (await backupDir.exists() && !await targetDir.exists()) {
-          await backupDir.rename(targetDir.path);
-        }
-        rethrow;
+      await deleteDirIfExists(targetPath);
+      await ensureDirExists(targetPath);
+      for (final entry in extractedMap.entries) {
+        await writeLocalBytes(p.join(targetPath, entry.key), entry.value);
       }
 
       // 6. Import structured content into SQLite (preserving student attempts & mastery)
-      final contentJson = json.decode(
-        await File(p.join(targetDir.path, 'content.json')).readAsString(),
-      ) as Map<String, dynamic>;
+      final contentJson = json.decode(utf8.decode(contentBytes)) as Map<String, dynamic>;
 
       await _importContentIntoSqlite(
         contentJson: contentJson,
         item: item,
-        localDir: targetDir.path,
+        localDir: targetPath,
       );
       impSw.stop();
-
-      if (await backupDir.exists()) await backupDir.delete(recursive: true);
-      if (await tmpZipFile.exists()) await tmpZipFile.delete();
+      await deleteDirIfExists(stagingDirPath);
       totalSw.stop();
 
       _lastMetrics[item.classId] = BundleInstallMetrics(
@@ -655,11 +690,8 @@ class BundleManagerService {
       return (await getInstalledBundle(item.classId))!;
     } catch (e) {
       debugPrint('[BundleManager] Install error for ${item.classId}: $e');
-      if (tmpExtractDir != null && await tmpExtractDir.exists()) {
-        try { await tmpExtractDir.delete(recursive: true); } catch (_) {}
-      }
-      if (tmpZipFile != null && await tmpZipFile.exists()) {
-        try { await tmpZipFile.delete(); } catch (_) {}
+      if (stagingDirPath != null) {
+        try { await deleteDirIfExists(stagingDirPath); } catch (_) {}
       }
       rethrow;
     } finally {
@@ -701,7 +733,7 @@ class BundleManagerService {
 
       final subjects = contentJson['subjects'] as List<dynamic>? ?? [];
       for (var s in subjects) {
-        await txn.insert('subjects', {
+        await _upsertById(txn, 'subjects', s['id'] as String, {
           'id': s['id'],
           'class_id': s['class_id'],
           'name': s['name'],
@@ -709,11 +741,11 @@ class BundleManagerService {
           'icon_name': s['icon_name'],
           'color_hex': s['color_hex'],
           'order_index': s['order_index'],
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        });
 
         final topics = s['topics'] as List<dynamic>? ?? [];
         for (var t in topics) {
-          await txn.insert('topics', {
+          await _upsertById(txn, 'topics', t['id'] as String, {
             'id': t['id'],
             'subject_id': t['subject_id'],
             'title': t['title'],
@@ -722,23 +754,23 @@ class BundleManagerService {
             'description_kn': t['description_kn'] ?? '',
             'order_index': t['order_index'],
             'revision_page': t['revision_page'],
-          }, conflictAlgorithm: ConflictAlgorithm.replace);
+          });
 
           if (t['skills'] != null) {
             for (var sk in t['skills']) {
-              await txn.insert('skills', {
+              await _upsertById(txn, 'skills', sk['id'] as String, {
                 'id': sk['id'],
                 'topic_id': t['id'],
                 'name': sk['name'],
                 'name_kn': sk['name_kn'],
                 'initial_mastery': sk['initial_mastery'] ?? 0.30,
-              }, conflictAlgorithm: ConflictAlgorithm.ignore);
+              });
             }
           }
 
           if (t['lessons'] != null) {
             for (var l in t['lessons']) {
-              await txn.insert('lessons', {
+              await _upsertById(txn, 'lessons', l['id'] as String, {
                 'id': l['id'],
                 'topic_id': l['topic_id'],
                 'skill_id': l['skill_id'],
@@ -748,13 +780,13 @@ class BundleManagerService {
                 'audio_en_path': l['audio_en_path'],
                 'audio_kn_path': l['audio_kn_path'],
                 'order_index': l['order_index'] ?? 1,
-              }, conflictAlgorithm: ConflictAlgorithm.replace);
+              });
             }
           }
 
           if (t['questions'] != null) {
             for (var q in t['questions']) {
-              await txn.insert('questions', {
+              await _upsertById(txn, 'questions', q['id'] as String, {
                 'id': q['id'],
                 'topic_id': q['topic_id'],
                 'skill_id': q['skill_id'],
@@ -772,12 +804,12 @@ class BundleManagerService {
                 'hint_hi': q['hint_hi'],
                 'audio_en_path': q['audio_en_path'],
                 'audio_kn_path': q['audio_kn_path'],
-              }, conflictAlgorithm: ConflictAlgorithm.replace);
+              });
 
               if (q['options'] != null) {
                 int optIdx = 0;
                 for (var opt in q['options']) {
-                  await txn.insert('question_options', {
+                  await _upsertById(txn, 'question_options', opt['id'] as String, {
                     'id': opt['id'],
                     'question_id': q['id'],
                     'option_text': opt['text'],
@@ -785,7 +817,7 @@ class BundleManagerService {
                     'option_text_hi': opt['text_hi'],
                     'is_correct': opt['is_correct'] == true ? 1 : 0,
                     'order_index': optIdx++,
-                  }, conflictAlgorithm: ConflictAlgorithm.replace);
+                  });
                 }
               }
             }
@@ -795,14 +827,30 @@ class BundleManagerService {
     });
   }
 
+  /// Non-destructive upsert that updates in-place instead of DELETE+INSERT (`ConflictAlgorithm.replace`),
+  /// preventing `ON DELETE CASCADE` from wiping student attempts, mastery, or lesson progress.
+  Future<void> _upsertById(
+    Transaction txn,
+    String table,
+    String id,
+    Map<String, Object?> values,
+  ) async {
+    final updated = await txn.update(
+      table,
+      values,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (updated == 0) {
+      await txn.insert(table, values);
+    }
+  }
+
   /// Removes downloaded bundle files & metadata while preserving all student attempts & mastery.
   Future<void> removeBundle(String classId) async {
     final info = await getInstalledBundle(classId);
     if (info != null) {
-      final dir = Directory(info.localDir);
-      if (await dir.exists()) {
-        await dir.delete(recursive: true);
-      }
+      await deleteDirIfExists(info.localDir);
     }
     final db = await _dbHelper.database;
     await db.delete('installed_bundles', where: 'class_id = ?', whereArgs: [classId]);
@@ -864,6 +912,19 @@ class BundleManagerService {
     );
 
     try {
+      final rpcRes = await client
+          .rpc('get_published_resource_catalog')
+          .timeout(const Duration(seconds: 15));
+      if (rpcRes is Map && rpcRes['audio'] is List) {
+        return (rpcRes['audio'] as List)
+            .map((r) => AudioBundleCatalogItem.fromMap(Map<String, dynamic>.from(r as Map)))
+            .toList();
+      }
+    } catch (e) {
+      debugPrint('[BundleManager] audio catalog RPC fallback: $e');
+    }
+
+    try {
       final rows = await client
           .from('audio_bundles')
           .select()
@@ -891,18 +952,31 @@ class BundleManagerService {
   }
 
   /// Checks whether installed audio is compatible with an installed curriculum bundle.
+  bool _isCurriculumVersionCompatible(List<String> compat, String currVer) {
+    if (compat.contains(currVer)) return true;
+    final currParts = currVer.split('.');
+    if (currParts.length >= 2) {
+      final currMajorMinor = '${currParts[0]}.${currParts[1]}';
+      return compat.any((v) {
+        final p = v.split('.');
+        return p.length >= 2 && '${p[0]}.${p[1]}' == currMajorMinor;
+      });
+    }
+    return false;
+  }
+
   Future<bool> isAudioCompatibleWithCurriculum(
     InstalledAudioBundleInfo audio,
     InstalledBundleInfo? curriculum,
   ) async {
     if (curriculum == null) return false;
     if (audio.classId != curriculum.classId) return false;
-    final manifestFile = File(p.join(audio.localDir, 'audio_manifest.json'));
-    if (await manifestFile.exists()) {
+    final manifestText = await readLocalTextFile(p.join(audio.localDir, 'audio_manifest.json'));
+    if (manifestText != null) {
       try {
-        final data = json.decode(await manifestFile.readAsString()) as Map<String, dynamic>;
+        final data = json.decode(manifestText) as Map<String, dynamic>;
         final compat = (data['compatible_curriculum_versions'] as List?)?.map((e) => e.toString()).toList() ?? [];
-        if (compat.isNotEmpty && !compat.contains(curriculum.version)) {
+        if (compat.isNotEmpty && !_isCurriculumVersionCompatible(compat, curriculum.version)) {
           return false;
         }
       } catch (_) {}
@@ -925,7 +999,7 @@ class BundleManagerService {
       final curr = await getInstalledBundle(classId);
       if (curr == null || await isAudioCompatibleWithCurriculum(audioBundle, curr)) {
         final candidate = p.join(audioBundle.localDir, 'audio', cf, chapterId, '$language.mp3');
-        if (await File(candidate).exists()) return candidate;
+        if (await localFileExists(candidate)) return candidate;
       }
     }
 
@@ -933,7 +1007,7 @@ class BundleManagerService {
     final currBundle = await getInstalledBundle(classId);
     if (currBundle != null) {
       final legacy = p.join(currBundle.localDir, 'audio', cf, chapterId, '$language.mp3');
-      if (await File(legacy).exists()) return legacy;
+      if (await localFileExists(legacy)) return legacy;
     }
     return null;
   }
@@ -948,8 +1022,6 @@ class BundleManagerService {
     _activeAudioDownloads.add(item.classId);
     _cancelledAudioDownloads.remove(item.classId);
 
-    File? tmpZip;
-    Directory? tmpExtractDir;
     http.Client? httpClient;
 
     try {
@@ -984,14 +1056,8 @@ class BundleManagerService {
         const Duration(seconds: 15),
         onTimeout: () => throw TimeoutException('Authentication timed out.'),
       );
-      final accessToken = client.auth.currentSession?.accessToken;
 
-      final supportDir = await getApplicationSupportDirectory();
-      final tmpRoot = Directory(p.join(supportDir.path, 'tmp_audio_bundles'));
-      if (!await tmpRoot.exists()) await tmpRoot.create(recursive: true);
-
-      tmpZip = File(p.join(tmpRoot.path, '${item.classId}_audio_${item.version}.zip'));
-      if (await tmpZip.exists()) await tmpZip.delete();
+      final supportPath = await getAppSupportPath();
 
       httpClient = http.Client();
       _audioHttpClients[item.classId] = httpClient;
@@ -1013,29 +1079,24 @@ class BundleManagerService {
 
       final totalBytes = streamedResponse.contentLength ?? item.fileSizeBytes;
       int downloadedBytes = 0;
-      final sink = tmpZip.openWrite();
-      try {
-        await for (final chunk in streamedResponse.stream) {
-          if (_cancelledAudioDownloads.contains(item.classId)) {
-            throw Exception('Audio download cancelled.');
-          }
-          sink.add(chunk);
-          downloadedBytes += chunk.length;
-          final pct = totalBytes > 0 ? (downloadedBytes / totalBytes).clamp(0.0, 1.0) : 0.0;
-          _emitAudioProgress(
-            item.classId,
-            AudioBundleProgress(
-              status: AudioBundleStatus.downloading,
-              progress: pct * 0.75,
-              downloadedBytes: downloadedBytes,
-              totalBytes: totalBytes,
-              message: 'Downloading ${(pct * 100).toInt()}%...',
-            ),
-          );
+      final zipBuffer = BytesBuilder(copy: false);
+      await for (final chunk in streamedResponse.stream) {
+        if (_cancelledAudioDownloads.contains(item.classId)) {
+          throw Exception('Audio download cancelled.');
         }
-      } finally {
-        await sink.flush();
-        await sink.close();
+        zipBuffer.add(chunk);
+        downloadedBytes += chunk.length;
+        final pct = totalBytes > 0 ? (downloadedBytes / totalBytes).clamp(0.0, 1.0) : 0.0;
+        _emitAudioProgress(
+          item.classId,
+          AudioBundleProgress(
+            status: AudioBundleStatus.downloading,
+            progress: pct * 0.75,
+            downloadedBytes: downloadedBytes,
+            totalBytes: totalBytes,
+            message: 'Downloading ${(pct * 100).toInt()}%...',
+          ),
+        );
       }
 
       // Verify SHA-256 checksum
@@ -1049,13 +1110,13 @@ class BundleManagerService {
           message: 'Verifying audio checksum...',
         ),
       );
-      final zipBytes = await tmpZip.readAsBytes();
+      final zipBytes = zipBuffer.takeBytes();
       final actualSha = sha256.convert(zipBytes).toString();
       if (actualSha.toLowerCase() != item.sha256Hash.toLowerCase()) {
         throw Exception('Audio bundle checksum mismatch.');
       }
 
-      // Extract safely into staging directory
+      // Extract safely
       _emitAudioProgress(
         item.classId,
         AudioBundleProgress(
@@ -1066,11 +1127,10 @@ class BundleManagerService {
           message: 'Extracting offline audio lectures...',
         ),
       );
-      tmpExtractDir = Directory(p.join(tmpRoot.path, 'extract_${item.classId}_${DateTime.now().millisecondsSinceEpoch}'));
-      await tmpExtractDir.create(recursive: true);
 
       final archive = ZipDecoder().decodeBytes(zipBytes);
       int totalExtracted = 0;
+      final extractedAudio = <String, Uint8List>{};
       for (final entry in archive) {
         if (!isSafeZipPath(entry.name)) {
           throw Exception('Unsafe audio archive path: ${entry.name}');
@@ -1080,27 +1140,24 @@ class BundleManagerService {
         if (totalExtracted > maxExtractedBytes) {
           throw Exception('Audio archive exceeded maximum extracted size limit.');
         }
-        final outFile = File(p.join(tmpExtractDir.path, entry.name));
-        await outFile.parent.create(recursive: true);
-        await outFile.writeAsBytes(entry.content as List<int>);
+        extractedAudio[entry.name] = Uint8List.fromList(entry.content as List<int>);
       }
 
-      // Validate manifest belongs to expected class
-      final manifestFile = File(p.join(tmpExtractDir.path, 'audio_manifest.json'));
-      if (!await manifestFile.exists()) {
+      final manifestBytes = extractedAudio['audio_manifest.json'];
+      if (manifestBytes == null) {
         throw Exception('Missing audio_manifest.json in audio bundle.');
       }
-      final manifestJson = json.decode(await manifestFile.readAsString()) as Map<String, dynamic>;
+      final manifestJson = json.decode(utf8.decode(manifestBytes)) as Map<String, dynamic>;
       if (manifestJson['class_id'] != item.classId || manifestJson['bundle_type'] != 'audio') {
         throw Exception('Audio bundle identity mismatch.');
       }
 
-      // Promote atomically to final audio directory
-      final finalDir = Directory(p.join(supportDir.path, 'audio_bundles', item.classId));
-      if (!await finalDir.parent.exists()) await finalDir.parent.create(recursive: true);
-      if (await finalDir.exists()) await finalDir.delete(recursive: true);
-      await tmpExtractDir.rename(finalDir.path);
-      tmpExtractDir = null;
+      final finalPath = p.join(supportPath, 'audio_bundles', item.classId);
+      await deleteDirIfExists(finalPath);
+      await ensureDirExists(finalPath);
+      for (final entry in extractedAudio.entries) {
+        await writeLocalBytes(p.join(finalPath, entry.key), entry.value);
+      }
 
       final nowIso = DateTime.now().toIso8601String();
       final db = await _dbHelper.database;
@@ -1113,7 +1170,7 @@ class BundleManagerService {
         'file_size_bytes': item.fileSizeBytes,
         'extracted_size_bytes': totalExtracted,
         'audio_count': item.audioCount,
-        'local_dir': finalDir.path,
+        'local_dir': finalPath,
         'installed_at': nowIso,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
 
@@ -1126,7 +1183,7 @@ class BundleManagerService {
         fileSizeBytes: item.fileSizeBytes,
         extractedSizeBytes: totalExtracted,
         audioCount: item.audioCount,
-        localDir: finalDir.path,
+        localDir: finalPath,
         installedAt: nowIso,
       );
 
@@ -1156,12 +1213,6 @@ class BundleManagerService {
       _cancelledAudioDownloads.remove(item.classId);
       _audioHttpClients.remove(item.classId)?.close();
       httpClient?.close();
-      if (tmpZip != null && await tmpZip.exists()) {
-        await tmpZip.delete();
-      }
-      if (tmpExtractDir != null && await tmpExtractDir.exists()) {
-        await tmpExtractDir.delete(recursive: true);
-      }
     }
   }
 
@@ -1169,10 +1220,7 @@ class BundleManagerService {
   Future<void> removeAudioBundle(String classId) async {
     final info = await getInstalledAudioBundle(classId);
     if (info != null) {
-      final dir = Directory(info.localDir);
-      if (await dir.exists()) {
-        await dir.delete(recursive: true);
-      }
+      await deleteDirIfExists(info.localDir);
     }
     final db = await _dbHelper.database;
     await db.delete('installed_audio_bundles', where: 'class_id = ?', whereArgs: [classId]);

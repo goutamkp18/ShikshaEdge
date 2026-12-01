@@ -39,10 +39,6 @@ class ProgressDashboardScreen extends ConsumerWidget {
             return const Center(child: Text('No progress data yet.'));
           }
 
-          final overallMasteryLabel = data.hasAssessmentEvidence
-              ? '${(data.overallMastery * 100).toInt()}%'
-              : 'Not assessed';
-
           return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -53,13 +49,11 @@ class ProgressDashboardScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: _buildMetricBox(
-                        title: 'Overall Mastery',
-                        subtitle: data.hasAssessmentEvidence
-                            ? 'Bayesian AI Estimate'
-                            : 'Not assessed yet',
-                        value: overallMasteryLabel,
+                        title: 'Questions Attempted',
+                        subtitle: '${data.totalAttempts - data.correctAttempts} incorrect',
+                        value: '${data.totalAttempts}',
                         color: AppColors.primaryIndigo,
-                        icon: Icons.psychology_rounded,
+                        icon: Icons.quiz_rounded,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -67,7 +61,9 @@ class ProgressDashboardScreen extends ConsumerWidget {
                       child: _buildMetricBox(
                         title: 'Quiz Accuracy',
                         subtitle: '${data.correctAttempts}/${data.totalAttempts} correct',
-                        value: '${data.accuracyPercentage.toStringAsFixed(0)}%',
+                        value: data.hasAssessmentEvidence
+                            ? '${data.accuracyPercentage.toStringAsFixed(0)}%'
+                            : 'Not assessed',
                         color: AppColors.successGreen,
                         icon: Icons.check_circle_outline_rounded,
                       ),
@@ -175,102 +171,6 @@ class ProgressDashboardScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
-
-                // Topic-wise Mastery Breakdown
-                Text(
-                  'Topic-Wise Mastery Levels',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 12),
-
-                ...data.topicSummaries.map((topic) {
-                  final title = lang == 'kn' ? topic.titleKn : topic.title;
-                  final percent = (topic.averageMastery * 100).toInt();
-
-                  Color tierColor = AppColors.masteryNeedsPractice;
-                  if (topic.tier == 'Proficient') {
-                    tierColor = AppColors.masteryProficient;
-                  } else if (topic.tier == 'Developing') {
-                    tierColor = AppColors.masteryDeveloping;
-                  }
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                title,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primaryText,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: tierColor.withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                topic.tier,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: tierColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          topic.subjectName,
-                          style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: LinearProgressIndicator(
-                                  value: topic.averageMastery.clamp(0.0, 1.0),
-                                  backgroundColor: const Color(0xFFF1F5F9),
-                                  valueColor: AlwaysStoppedAnimation<Color>(tierColor),
-                                  minHeight: 6,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              '$percent%',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: tierColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-
                 const SizedBox(height: 24),
 
                 // Recent Quiz Attempts Table

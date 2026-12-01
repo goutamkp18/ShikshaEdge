@@ -1,7 +1,7 @@
 name: shikshaedge
 description: "ShikshaEdge - Low-Bandwidth Adaptive Learning for Rural Schools"
 publish_to: 'none'
-version: 1.2.0+7
+version: 1.2.0+16
 
 environment:
   sdk: ^3.5.0
@@ -19,6 +19,7 @@ dependencies:
 
   # Offline Database & Storage
   sqflite: ^2.4.1
+  sqflite_common_ffi_web: ^1.0.0
   path_provider: ^2.1.5
   path: ^1.9.1
   shared_preferences: ^2.5.2
@@ -38,6 +39,9 @@ dependencies:
 
   # Backend Integration (Optional/Provisional)
   supabase_flutter: ^2.8.4
+
+  # Offline QR Synchronization
+  qr_flutter: ^4.1.0
 
   cupertino_icons: ^1.0.8
 

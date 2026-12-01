@@ -35,6 +35,59 @@ class AdaptiveQuizService {
     return _bktEngine.parameters.initialMastery;
   }
 
+  /// Pure adaptive difficulty selection policy:
+  /// - New/unassessed student starts at 'easy'
+  /// - Incorrect answer: never increases difficulty; steps down ('hard'->'medium', 'medium'->'easy', 'easy'->'easy')
+  /// - Correct answer: gradual progression (<0.60 easy, <0.85 medium, >=0.85 with streak>=2 hard; never jumps easy->hard)
+  static String selectTargetDifficulty({
+    required double currentMastery,
+    required bool? lastAnswerCorrect,
+    required String? lastDifficulty,
+    required int consecutiveCorrect,
+  }) {
+    if (lastAnswerCorrect == null) {
+      return 'easy';
+    }
+    if (!lastAnswerCorrect) {
+      if (lastDifficulty == 'hard') return 'medium';
+      return 'easy';
+    }
+
+    String target;
+    if (currentMastery < 0.60) {
+      target = 'easy';
+    } else if (currentMastery < 0.85 || consecutiveCorrect < 2) {
+      target = 'medium';
+    } else {
+      target = 'hard';
+    }
+
+    // Prevent sudden easy -> hard jump
+    if (lastDifficulty == 'easy' && target == 'hard') {
+      return 'medium';
+    }
+    return target;
+  }
+
+  static List<String> fallbackOrderForPolicy({
+    required String targetDifficulty,
+    required bool? lastAnswerCorrect,
+  }) {
+    if (lastAnswerCorrect == false) {
+      // Never escalate to 'hard' immediately after an incorrect answer
+      if (targetDifficulty == 'medium') return const ['easy'];
+      return const [];
+    }
+    switch (targetDifficulty) {
+      case 'hard':
+        return const ['medium', 'easy'];
+      case 'medium':
+        return const ['easy'];
+      default:
+        return const ['medium'];
+    }
+  }
+
   /// Select next adaptive question for a topic and student
   Future<Question?> getNextAdaptiveQuestion({
     required String studentId,
@@ -53,14 +106,13 @@ class AdaptiveQuizService {
     if (skillRows.isEmpty) return null;
 
     // 2. Determine target skill and current mastery
-    // Check skills in order of prerequisites, choose earliest skill below 0.75 or default to first
     String targetSkillId = skillRows.first['id'] as String;
     double currentMastery = 0.30;
 
     for (var sk in skillRows) {
       final sId = sk['id'] as String;
       final m = await getSkillMastery(studentId: studentId, skillId: sId);
-      if (m < 0.75) {
+      if (m < 0.85) {
         targetSkillId = sId;
         currentMastery = m;
         break;
@@ -68,10 +120,40 @@ class AdaptiveQuizService {
       currentMastery = m;
     }
 
-    // 3. Determine target difficulty using BKT policy
-    final targetDifficulty = _bktEngine.getDifficultyForMastery(currentMastery);
+    // 3. Inspect recent attempt history for this student & topic
+    final recentAttempts = await db.query(
+      'attempts',
+      columns: ['is_correct', 'difficulty'],
+      where: 'student_id = ? AND topic_id = ?',
+      whereArgs: [studentId, topicId],
+      orderBy: 'answered_at DESC',
+      limit: 10,
+    );
 
-    // 4. Query questions matching target difficulty not yet answered in this session
+    bool? lastAnswerCorrect;
+    String? lastDifficulty;
+    int consecutiveCorrect = 0;
+    if (recentAttempts.isNotEmpty) {
+      lastAnswerCorrect = (recentAttempts.first['is_correct'] as int) == 1;
+      lastDifficulty = recentAttempts.first['difficulty'] as String?;
+      for (final row in recentAttempts) {
+        if ((row['is_correct'] as int) == 1) {
+          consecutiveCorrect++;
+        } else {
+          break;
+        }
+      }
+    }
+
+    // 4. Determine target difficulty using adaptive policy
+    final targetDifficulty = selectTargetDifficulty(
+      currentMastery: currentMastery,
+      lastAnswerCorrect: lastAnswerCorrect,
+      lastDifficulty: lastDifficulty,
+      consecutiveCorrect: consecutiveCorrect,
+    );
+
+    // 5. Query questions matching target difficulty not yet answered in this session
     Question? selectedQuestion = await _queryQuestion(
       topicId: topicId,
       skillId: targetSkillId,
@@ -79,11 +161,12 @@ class AdaptiveQuizService {
       excludedIds: excludedQuestionIds,
     );
 
-    // 5. Intelligent question exhaustion fallback:
-    // If no questions in target difficulty, fallback to medium, then easy, then hard
+    // 6. Policy-safe exhaustion fallback (prefers easier/equal, never jumps to hard after wrong)
     if (selectedQuestion == null) {
-      final fallbackDifficulties = ['medium', 'easy', 'hard']
-        ..remove(targetDifficulty);
+      final fallbackDifficulties = fallbackOrderForPolicy(
+        targetDifficulty: targetDifficulty,
+        lastAnswerCorrect: lastAnswerCorrect,
+      );
 
       for (var diff in fallbackDifficulties) {
         selectedQuestion = await _queryQuestion(
@@ -96,15 +179,14 @@ class AdaptiveQuizService {
       }
     }
 
-    // 6. If still exhausted for target skill, look across any skill in the topic
+    // 7. If still exhausted for target skill, look across other skills in the same topic
     if (selectedQuestion == null) {
-      final allRemaining = await _queryQuestion(
+      selectedQuestion = await _queryQuestion(
         topicId: topicId,
         skillId: null,
-        difficulty: null,
+        difficulty: lastAnswerCorrect == false ? 'easy' : null,
         excludedIds: excludedQuestionIds,
       );
-      selectedQuestion = allRemaining;
     }
 
     return selectedQuestion;

@@ -1,0 +1,66 @@
+{
+  "total_curriculum_bytes": 392661,
+  "total_audio_bytes": 43097200,
+  "classes": [
+    {
+      "class_id": "class_3",
+      "curriculum_zip": "D:\\ShikshaEdge\\final_split_bundles\\curriculum\\class_03_curriculum_v1.2.0.zip",
+      "curriculum_size_bytes": 135346,
+      "curriculum_extracted_bytes": 1336607,
+      "curriculum_sha256": "14771e5076817a75f3306038d1f9b776679e3a2667f3c6047676de0283e597db",
+      "audio_zip": "D:\\ShikshaEdge\\final_split_bundles\\audio\\class_03_audio_v1.2.0.zip",
+      "audio_size_bytes": 15523608,
+      "audio_extracted_bytes": 15734385,
+      "audio_sha256": "1aff5df03d42f196302b49f5169ad8245ddeeebbb9bb63f57d9913e0a2d26476",
+      "mp3_count": 78
+    },
+    {
+      "class_id": "class_4",
+      "curriculum_zip": "D:\\ShikshaEdge\\final_split_bundles\\curriculum\\class_04_curriculum_v1.2.0.zip",
+      "curriculum_size_bytes": 65334,
+      "curriculum_extracted_bytes": 617540,
+      "curriculum_sha256": "0afb72ab18d76ee3b336efdb74cf27ffc006501497084035609f17a4eb18a19b",
+      "audio_zip": "D:\\ShikshaEdge\\final_split_bundles\\audio\\class_04_audio_v1.2.0.zip",
+      "audio_size_bytes": 6801787,
+      "audio_extracted_bytes": 6896548,
+      "audio_sha256": "0681abc1b5cebacd467a2586142f29e6692e7ef9a67458252f1f811c8a189143",
+      "mp3_count": 36
+    },
+    {
+      "class_id": "class_5",
+      "curriculum_zip": "D:\\ShikshaEdge\\final_split_bundles\\curriculum\\class_05_curriculum_v1.2.0.zip",
+      "curriculum_size_bytes": 64944,
+      "curriculum_extracted_bytes": 625011,
+      "curriculum_sha256": "9875f8b8b44dc6d8a88a11318aa30769da08c9ba08398c7749f6eab06cf6a7fe",
+      "audio_zip": "D:\\ShikshaEdge\\final_split_bundles\\audio\\class_05_audio_v1.2.0.zip",
+      "audio_size_bytes": 6809802,
+      "audio_extracted_bytes": 6905533,
+      "audio_sha256": "cc10dd9113ed11f7d1c90ac589e858a861cd7c7b34f13050c28c83e9c54785f9",
+      "mp3_count": 36
+    },
+    {
+      "class_id": "class_6",
+      "curriculum_zip": "D:\\ShikshaEdge\\final_split_bundles\\curriculum\\class_06_curriculum_v1.2.0.zip",
+      "curriculum_size_bytes": 63713,
+      "curriculum_extracted_bytes": 586007,
+      "curriculum_sha256": "2fac020747c87efc4bc50ae0250441b3443b4de4f43d3cd99a55ec93992bee44",
+      "audio_zip": "D:\\ShikshaEdge\\final_split_bundles\\audio\\class_06_audio_v1.2.0.zip",
+      "audio_size_bytes": 6881012,
+      "audio_extracted_bytes": 6975145,
+      "audio_sha256": "2367558c97743f778722a40a70e8cc897596675d744651dd17c9c80df605a788",
+      "mp3_count": 33
+    },
+    {
+      "class_id": "class_7",
+      "curriculum_zip": "D:\\ShikshaEdge\\final_split_bundles\\curriculum\\class_07_curriculum_v1.2.0.zip",
+      "curriculum_size_bytes": 63324,
+      "curriculum_extracted_bytes": 583165,
+      "curriculum_sha256": "de3dadf8cfe3cd20acb36047e1a6302787243e4c925582d50fac4412f1577ec7",
+      "audio_zip": "D:\\ShikshaEdge\\final_split_bundles\\audio\\class_07_audio_v1.2.0.zip",
+      "audio_size_bytes": 7080991,
+      "audio_extracted_bytes": 7177490,
+      "audio_sha256": "a60ce29a372d45f0490fdeafdc4ed6a3a7471dd166375ebb0878a797dcbd24c8",
+      "mp3_count": 33
+    }
+  ]
+}

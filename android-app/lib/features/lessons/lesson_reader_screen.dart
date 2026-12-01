@@ -290,11 +290,11 @@ class _LessonReaderScreenState extends ConsumerState<LessonReaderScreen> {
         ),
         child: const Row(
           children: [
-            Icon(Icons.volume_off_rounded, color: AppColors.secondaryText, size: 20),
+            Icon(Icons.headphones_outlined, color: AppColors.primaryIndigo, size: 20),
             SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Audio explanation will be provided via ElevenLabs pack update.',
+                'Listen to Chapter Revision in the Revision Notes screen when offline audio is installed.',
                 style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
               ),
             ),

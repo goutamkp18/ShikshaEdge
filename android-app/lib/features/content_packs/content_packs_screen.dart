@@ -97,6 +97,7 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
         _stageMap.remove(item.classId);
       });
       await _loadData();
+      ref.read(bundleRevisionProvider.notifier).state++;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -132,6 +133,7 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
     try {
       await ref.read(bundleManagerServiceProvider).downloadAndInstallAudioBundle(item);
       await _loadData();
+      ref.read(bundleRevisionProvider.notifier).state++;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -171,6 +173,7 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
     if (confirmed == true) {
       await ref.read(bundleManagerServiceProvider).removeAudioBundle(classId);
       await _loadData();
+      ref.read(bundleRevisionProvider.notifier).state++;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Offline audio removed. Chapters, quizzes and progress preserved.')),
@@ -192,12 +195,12 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
 
     if (!isApproved) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Download Learning Materials')),
+        appBar: AppBar(title: const Text('Learning Resources')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: const Color(0xFFFFFBEB),
                 borderRadius: BorderRadius.circular(18),
@@ -231,11 +234,14 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
       );
     }
 
-    final allClassIds = [primaryClassId];
+    final allClassIds = [
+      primaryClassId,
+      ...['class_3', 'class_4', 'class_5', 'class_6', 'class_7'].where((c) => c != primaryClassId),
+    ];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Download Learning Materials'),
+        title: const Text('Learning Resources'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -250,42 +256,6 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
-                  // Required Exploration Isolation Banner
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECFEFF),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFF06B6D4)),
-                    ),
-                    child: const Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.explore_rounded, color: Color(0xFF0891B2), size: 26),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Personal Practice Mode',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0E7490),
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Explore other classes freely. Your practice in these classes will not affect your school classroom progress.',
-                                style: TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF155E75)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
 
                   if (_catalogError != null) ...[
                     const SizedBox(height: 12),
@@ -410,25 +380,40 @@ class _ContentPacksScreenState extends ConsumerState<ContentPacksScreen> {
                           const SizedBox(height: 12),
                           Row(
                             children: [
-                              if (installed != null) ...[
+                              if (!isPrimary) ...[
+                                Expanded(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF8FAFC),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.lock_outline_rounded, size: 16, color: AppColors.secondaryText),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            'Locked • Your approved classroom is ${primaryClassId.toUpperCase().replaceAll('_', ' ')}',
+                                            style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ] else if (installed != null) ...[
                                 Expanded(
                                   child: ElevatedButton.icon(
                                     onPressed: () {
-                                      ref.read(activeViewClassIdProvider.notifier).state =
-                                          isPrimary ? null : classId;
-                                      context.go('/home');
+                                      ref.read(activeViewClassIdProvider.notifier).state = null;
+                                      context.go('/learn');
                                     },
                                     icon: const Icon(Icons.menu_book_rounded, size: 18),
-                                    label: Text(isPrimary ? 'Open My Class' : 'Explore Class'),
+                                    label: const Text('Open My Class'),
                                   ),
                                 ),
-                                if (!isPrimary) ...[
-                                  const SizedBox(width: 8),
-                                  OutlinedButton(
-                                    onPressed: () => _removeBundle(classId),
-                                    child: const Text('Remove'),
-                                  ),
-                                ],
                               ] else if (catItem != null && !isDownloading) ...[
                                 Expanded(
                                   child: ElevatedButton.icon(

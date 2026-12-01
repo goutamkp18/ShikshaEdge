@@ -1,0 +1,9 @@
+{
+  "previously_reported_sponsored_credits": 132000,
+  "maximum_authorized_cumulative_credits": 80000,
+  "estimated_total_generation_cost": 64783.0,
+  "cumulative_estimated_credits_spent": 64783,
+  "estimated_remaining_from_sponsored": 67217,
+  "within_80000_limit": true,
+  "note": "Account subscription endpoint restricted on API key; spending tracked conservatively via persistent generation_ledger.json."
+}

@@ -1,0 +1,19 @@
+{
+  "verified_mp3_files": 216,
+  "missing_or_pending": 0,
+  "expected_total": 216,
+  "by_class": {
+    "class_03": 78,
+    "class_04": 36,
+    "class_05": 36,
+    "class_06": 33,
+    "class_07": 33
+  },
+  "by_language": {
+    "en": 72,
+    "kn": 72,
+    "hi": 72
+  },
+  "total_duration_seconds": 5448.78,
+  "total_size_bytes": 43598356
+}

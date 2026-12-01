@@ -5,6 +5,70 @@ import '../../core/theme/app_colors.dart';
 import '../../services/classroom/classroom_service.dart';
 import '../../shared/providers/app_providers.dart';
 
+class _PresetSchool {
+  const _PresetSchool({
+    required this.name,
+    required this.location,
+    required this.district,
+    required this.state,
+  });
+
+  final String name;
+  final String location;
+  final String district;
+  final String state;
+}
+
+const List<_PresetSchool> _presetSchools = [
+  _PresetSchool(
+    name: 'Pragnya English Medium School',
+    location: 'Kalaburagi, Karnataka',
+    district: 'Kalaburagi',
+    state: 'Karnataka',
+  ),
+  _PresetSchool(
+    name: 'Kendriya Vidyalaya No. 1',
+    location: 'Malleswaram, Bengaluru',
+    district: 'Bengaluru Urban',
+    state: 'Karnataka',
+  ),
+  _PresetSchool(
+    name: 'Government Model Higher Primary School',
+    location: 'Vijayanagar, Mysuru',
+    district: 'Mysuru',
+    state: 'Karnataka',
+  ),
+  _PresetSchool(
+    name: 'Jawahar Navodaya Vidyalaya',
+    location: 'Dharwad, Karnataka',
+    district: 'Dharwad',
+    state: 'Karnataka',
+  ),
+  _PresetSchool(
+    name: 'Delhi Public School',
+    location: 'Hadapsar, Pune',
+    district: 'Pune',
+    state: 'Maharashtra',
+  ),
+];
+
+const List<String> _presetDistricts = [
+  'Kalaburagi',
+  'Bengaluru Urban',
+  'Mysuru',
+  'Dharwad',
+  'Pune',
+  'Other',
+];
+
+const List<String> _presetStates = [
+  'Karnataka',
+  'Maharashtra',
+  'Telangana',
+  'Tamil Nadu',
+  'Other',
+];
+
 class RegistrationScreen extends ConsumerStatefulWidget {
   const RegistrationScreen({super.key});
 
@@ -29,6 +93,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   bool _obscureConfirmPassword = true;
   bool _isLoading = false;
   String? _selectedClassId; // 'class_3' .. 'class_7'
+  String? _selectedPresetSchool;
+  String? _selectedDistrictOption;
+  String? _selectedStateOption;
   String _selectedLanguage = 'en';
   String _selectedAvatar = 'avatar_owl';
   String? _errorMessage;
@@ -51,22 +118,20 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   ];
 
   bool get _areRequiredFieldsFilled {
-    final usernameOk = ClassroomService.isValidUsername(_usernameController.text);
-    final passOk = _passwordController.text.length >= 6;
+    final usernameFilled = _usernameController.text.trim().isNotEmpty;
+    final passFilled = _passwordController.text.isNotEmpty;
     if (_isSignInMode) {
-      return usernameOk && passOk;
+      return usernameFilled && passFilled;
     }
-    final phoneOk = ClassroomService.normalizeIndianPhone(_phoneController.text) != null;
     return _nameController.text.trim().isNotEmpty &&
-        phoneOk &&
-        usernameOk &&
-        passOk &&
-        _confirmPasswordController.text == _passwordController.text &&
+        _phoneController.text.trim().isNotEmpty &&
+        usernameFilled &&
+        passFilled &&
+        _confirmPasswordController.text.isNotEmpty &&
         _schoolNameController.text.trim().isNotEmpty &&
         _schoolAddressController.text.trim().isNotEmpty &&
         _districtController.text.trim().isNotEmpty &&
-        _stateController.text.trim().isNotEmpty &&
-        _selectedClassId != null;
+        _stateController.text.trim().isNotEmpty;
   }
 
   InputDecoration _inputDecoration({
@@ -99,7 +164,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     if (_isLoading) return;
     setState(() => _errorMessage = null);
 
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      setState(() => _errorMessage = 'Please fix the highlighted fields above.');
+      return;
+    }
     if (!_isSignInMode && _selectedClassId == null) {
       setState(() => _errorMessage = 'Please select your academic grade (Grades 3–7).');
       return;
@@ -172,6 +240,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
           padding: const EdgeInsets.all(20),
           child: Form(
             key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             onChanged: () => setState(() {}),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -379,23 +448,71 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  const Text('School Name *',
+                  const Text('Select School *',
                       style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                   const SizedBox(height: 6),
-                  TextFormField(
-                    controller: _schoolNameController,
-                    textCapitalization: TextCapitalization.words,
+                  DropdownButtonFormField<String>(
+                    initialValue: _selectedPresetSchool,
+                    isExpanded: true,
                     decoration: _inputDecoration(
-                      hint: 'Enter your school name',
-                      icon: Icons.account_balance_rounded,
+                      hint: 'Choose your school or Other',
+                      icon: Icons.school_outlined,
                     ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return 'School name is required';
-                      }
-                      return null;
+                    items: [
+                      ..._presetSchools.map(
+                        (s) => DropdownMenuItem(
+                          value: s.name,
+                          child: Text(s.name, overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                      const DropdownMenuItem(
+                        value: '__other__',
+                        child: Text('Other (Enter manually)'),
+                      ),
+                    ],
+                    validator: (v) => v == null ? 'Please select a school or Other' : null,
+                    onChanged: (v) {
+                      setState(() {
+                        _selectedPresetSchool = v;
+                        if (v == null || v == '__other__') {
+                          _schoolNameController.clear();
+                          _schoolAddressController.clear();
+                          _districtController.clear();
+                          _stateController.clear();
+                          _selectedDistrictOption = null;
+                          _selectedStateOption = null;
+                        } else {
+                          final match = _presetSchools.firstWhere((s) => s.name == v);
+                          _schoolNameController.text = match.name;
+                          _schoolAddressController.text = match.location;
+                          _districtController.text = match.district;
+                          _stateController.text = match.state;
+                          _selectedDistrictOption = match.district;
+                          _selectedStateOption = match.state;
+                        }
+                      });
                     },
                   ),
+                  if (_selectedPresetSchool == '__other__') ...[
+                    const SizedBox(height: 14),
+                    const Text('School Name *',
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _schoolNameController,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: _inputDecoration(
+                        hint: 'Enter your school name',
+                        icon: Icons.account_balance_rounded,
+                      ),
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) {
+                          return 'School name is required';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 14),
 
                   const Text('School Address / Location *',
@@ -426,15 +543,32 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                             const Text('District *',
                                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                             const SizedBox(height: 6),
-                            TextFormField(
-                              controller: _districtController,
-                              textCapitalization: TextCapitalization.words,
+                            DropdownButtonFormField<String>(
+                              initialValue: _selectedDistrictOption,
+                              isExpanded: true,
                               decoration: _inputDecoration(
                                 hint: 'District',
                                 icon: Icons.map_outlined,
                               ),
-                              validator: (val) =>
-                                  (val == null || val.trim().isEmpty) ? 'Required' : null,
+                              items: _presetDistricts
+                                  .map(
+                                    (d) => DropdownMenuItem(
+                                      value: d,
+                                      child: Text(d, overflow: TextOverflow.ellipsis),
+                                    ),
+                                  )
+                                  .toList(),
+                              validator: (v) => v == null ? 'Required' : null,
+                              onChanged: (v) {
+                                setState(() {
+                                  _selectedDistrictOption = v;
+                                  if (v != null && v != 'Other') {
+                                    _districtController.text = v;
+                                  } else {
+                                    _districtController.clear();
+                                  }
+                                });
+                              },
                             ),
                           ],
                         ),
@@ -447,21 +581,75 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                             const Text('State *',
                                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                             const SizedBox(height: 6),
-                            TextFormField(
-                              controller: _stateController,
-                              textCapitalization: TextCapitalization.words,
+                            DropdownButtonFormField<String>(
+                              initialValue: _selectedStateOption,
+                              isExpanded: true,
                               decoration: _inputDecoration(
                                 hint: 'State',
                                 icon: Icons.flag_outlined,
                               ),
-                              validator: (val) =>
-                                  (val == null || val.trim().isEmpty) ? 'Required' : null,
+                              items: _presetStates
+                                  .map(
+                                    (st) => DropdownMenuItem(
+                                      value: st,
+                                      child: Text(st, overflow: TextOverflow.ellipsis),
+                                    ),
+                                  )
+                                  .toList(),
+                              validator: (v) => v == null ? 'Required' : null,
+                              onChanged: (v) {
+                                setState(() {
+                                  _selectedStateOption = v;
+                                  if (v != null && v != 'Other') {
+                                    _stateController.text = v;
+                                  } else {
+                                    _stateController.clear();
+                                  }
+                                });
+                              },
                             ),
                           ],
                         ),
                       ),
                     ],
                   ),
+                  if (_selectedDistrictOption == 'Other' ||
+                      _selectedStateOption == 'Other') ...[
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        if (_selectedDistrictOption == 'Other')
+                          Expanded(
+                            child: TextFormField(
+                              controller: _districtController,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: _inputDecoration(
+                                hint: 'Enter District *',
+                                icon: Icons.map_outlined,
+                              ),
+                              validator: (val) =>
+                                  (val == null || val.trim().isEmpty) ? 'Required' : null,
+                            ),
+                          ),
+                        if (_selectedDistrictOption == 'Other' &&
+                            _selectedStateOption == 'Other')
+                          const SizedBox(width: 12),
+                        if (_selectedStateOption == 'Other')
+                          Expanded(
+                            child: TextFormField(
+                              controller: _stateController,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: _inputDecoration(
+                                hint: 'Enter State *',
+                                icon: Icons.flag_outlined,
+                              ),
+                              validator: (val) =>
+                                  (val == null || val.trim().isEmpty) ? 'Required' : null,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 16),
 
                   const Text('Academic Grade *',

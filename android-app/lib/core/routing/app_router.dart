@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/content_packs/content_packs_screen.dart';
+import '../../features/dashboard/dynamic_nav_tabs.dart';
 import '../../features/dashboard/home_dashboard_screen.dart';
 import '../../features/dashboard/main_navigation_shell.dart';
 import '../../features/lessons/lesson_reader_screen.dart';
+import '../../features/offline_sync/screens/generate_progress_qr_screen.dart';
+import '../../features/offline_sync/screens/qr_transfer_history_screen.dart';
+import '../../features/offline_sync/screens/student_offline_sync_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/onboarding/splash_screen.dart';
 import '../../features/progress/progress_dashboard_screen.dart';
@@ -13,7 +17,6 @@ import '../../features/revision/revision_viewer_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/student_profile/registration_screen.dart';
 import '../../features/subjects/subject_topics_screen.dart';
-import '../../features/teacher/teacher_join_requests_screen.dart';
 import '../../models/models.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -55,9 +58,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/learn',
-              builder: (context, state) => const SubjectTopicsScreen(
-                subjectId: 'math_6',
-              ),
+              builder: (context, state) => const DynamicLearnTab(),
             ),
           ],
         ),
@@ -66,9 +67,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/practice',
-              builder: (context, state) => const AdaptiveQuizScreen(
-                topicId: 'math_mult',
-              ),
+              builder: (context, state) => const DynamicPracticeTab(),
             ),
           ],
         ),
@@ -139,11 +138,6 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const ContentPacksScreen(),
     ),
     GoRoute(
-      path: '/teacher-requests',
-      parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => const TeacherJoinRequestsScreen(),
-    ),
-    GoRoute(
       path: '/revision',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
@@ -155,6 +149,21 @@ final GoRouter appRouter = GoRouter(
           title: (extra['title'] as String?) ?? 'Revision',
         );
       },
+    ),
+    GoRoute(
+      path: '/offline-qr-sync',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const StudentOfflineSyncScreen(),
+    ),
+    GoRoute(
+      path: '/offline-qr-sync/generate',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const GenerateProgressQrScreen(),
+    ),
+    GoRoute(
+      path: '/offline-qr-sync/history',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const QrTransferHistoryScreen(),
     ),
   ],
 );

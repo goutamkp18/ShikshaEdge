@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
+import 'web_db_init.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -15,17 +17,39 @@ class DatabaseHelper {
     return _database!;
   }
 
-  Future<Database> _initDB(String filePath) async {
-    final dbPath = await getDatabasesPath();
-    final path = join(dbPath, filePath);
+  @visibleForTesting
+  static void setTestDatabase(Database? db) {
+    _database = db;
+  }
 
-    return await openDatabase(
+  @visibleForTesting
+  Future<void> createDatabaseForTest(Database db, int version) =>
+      _createDB(db, version);
+
+  @visibleForTesting
+  Future<void> upgradeDatabaseForTest(Database db, int oldVersion, int newVersion) =>
+      _onUpgrade(db, oldVersion, newVersion);
+
+  Future<Database> _initDB(String filePath) async {
+    debugPrint('[Startup][DB] Initializing database factory (kIsWeb=$kIsWeb)...');
+    initWebDatabaseFactoryIfNeeded();
+    final String path;
+    if (kIsWeb) {
+      path = filePath;
+    } else {
+      final dbPath = await getDatabasesPath();
+      path = join(dbPath, filePath);
+    }
+    debugPrint('[Startup][DB] Opening SQLite database at "$path" (v9)...');
+    final db = await openDatabase(
       path,
-      version: 6,
+      version: 9,
       onConfigure: _onConfigure,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
+    debugPrint('[Startup][DB] SQLite database opened successfully.');
+    return db;
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -113,6 +137,101 @@ class DatabaseHelper {
     if (oldVersion < 6) {
       await db.execute('ALTER TABLE students ADD COLUMN username TEXT');
     }
+    if (oldVersion < 7) {
+      await _purgeLegacyDemoTx(db);
+    }
+    if (oldVersion < 8) {
+      // Non-destructive migration: add last_read_at to lesson_progress if missing
+      final cols = await db.rawQuery('PRAGMA table_info(lesson_progress)');
+      final hasLastReadAt = cols.any((c) => c['name'] == 'last_read_at');
+      if (!hasLastReadAt) {
+        await db.execute('ALTER TABLE lesson_progress ADD COLUMN last_read_at TEXT');
+      }
+      await db.execute(
+        'UPDATE lesson_progress SET last_read_at = completed_at '
+        'WHERE last_read_at IS NULL AND completed_at IS NOT NULL',
+      );
+    }
+    if (oldVersion < 9) {
+      await _createQrSyncTables(db);
+    }
+  }
+
+  Future<void> _createQrSyncTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS qr_transfer_history (
+        id TEXT PRIMARY KEY,
+        sync_id TEXT NOT NULL,
+        student_id TEXT NOT NULL,
+        direction TEXT NOT NULL,
+        counterparty_id TEXT,
+        counterparty_name TEXT,
+        classroom_id TEXT,
+        data_type TEXT NOT NULL,
+        learning_records_count INTEGER NOT NULL DEFAULT 0,
+        assessment_records_count INTEGER NOT NULL DEFAULT 0,
+        mastery_records_count INTEGER NOT NULL DEFAULT 0,
+        chunk_count INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL,
+        summary_message TEXT,
+        created_at TEXT NOT NULL,
+        expires_at TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS qr_imported_operations (
+        operation_id TEXT PRIMARY KEY,
+        sync_id TEXT NOT NULL,
+        student_id TEXT NOT NULL,
+        record_type TEXT NOT NULL,
+        record_id TEXT NOT NULL,
+        imported_at TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> _purgeLegacyDemoTx(DatabaseExecutor db) async {
+    // Only remove legacy bundled Class 6 demo curriculum if no real v1.2+ Class 6 bundle is installed.
+    final installed6 = await db.query(
+      'installed_bundles',
+      where: 'class_id = ?',
+      whereArgs: ['class_6'],
+      limit: 1,
+    );
+    if (installed6.isNotEmpty) return;
+
+    await db.delete('content_packs', where: 'id = ?', whereArgs: ['pack_class_6_v1']);
+    await db.delete(
+      'question_options',
+      where: "question_id IN (SELECT id FROM questions WHERE topic_id IN ('math_mult', 'math_div', 'math_frac', 'sci_plants', 'eng_grammar') OR id LIKE 'q_%')",
+    );
+    await db.delete(
+      'questions',
+      where: "topic_id IN ('math_mult', 'math_div', 'math_frac', 'sci_plants', 'eng_grammar') OR id LIKE 'q_%'",
+    );
+    await db.delete(
+      'lessons',
+      where: "topic_id IN ('math_mult', 'math_div', 'math_frac', 'sci_plants', 'eng_grammar') OR id LIKE 'lesson_%'",
+    );
+    await db.delete(
+      'skills',
+      where: "topic_id IN ('math_mult', 'math_div', 'math_frac', 'sci_plants', 'eng_grammar')",
+    );
+    await db.delete(
+      'topics',
+      where: "id IN ('math_mult', 'math_div', 'math_frac', 'sci_plants', 'eng_grammar')",
+    );
+    await db.delete(
+      'subjects',
+      where: "id IN ('math_6', 'science_6', 'english_6')",
+    );
+  }
+
+  /// Removes legacy bundled demo curriculum rows without deleting student profiles,
+  /// attempts, mastery, or lesson history.
+  Future<void> purgeLegacyDemoContent() async {
+    final db = await database;
+    await _purgeLegacyDemoTx(db);
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -338,6 +457,7 @@ class DatabaseHelper {
         lesson_id TEXT NOT NULL,
         is_completed INTEGER NOT NULL DEFAULT 0,
         last_slide_index INTEGER NOT NULL DEFAULT 0,
+        last_read_at TEXT,
         completed_at TEXT,
         FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
         FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE CASCADE,
@@ -435,6 +555,8 @@ class DatabaseHelper {
         'is_active': 1,
       });
     }
+
+    await _createQrSyncTables(db);
   }
 
   // Load and seed bundled content pack from assets without duplicates

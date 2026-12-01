@@ -1,14 +1,15 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 import 'package:webview_flutter/webview_flutter.dart';
+import '../../core/platform/platform_io.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/providers/app_providers.dart';
 import 'widgets/revision_audio_player.dart';
+import 'widgets/revision_web_view.dart';
 
 class RevisionViewerScreen extends ConsumerStatefulWidget {
   final String classId;
@@ -30,6 +31,7 @@ class RevisionViewerScreen extends ConsumerStatefulWidget {
 
 class _RevisionViewerScreenState extends ConsumerState<RevisionViewerScreen> {
   WebViewController? _controller;
+  String? _webHtmlContent;
   bool _isLoading = true;
   String? _error;
   String? _bundleLocalDir;
@@ -82,8 +84,7 @@ class _RevisionViewerScreenState extends ConsumerState<RevisionViewerScreen> {
       }
 
       final filePath = p.join(bundle.localDir, normalizedRel);
-      final file = File(filePath);
-      final fileExists = await file.exists();
+      final fileExists = await localFileExists(filePath);
       _diagnostics.add('HTML path: $filePath (exists: $fileExists)');
 
       if (!fileExists) {
@@ -95,16 +96,16 @@ class _RevisionViewerScreenState extends ConsumerState<RevisionViewerScreen> {
       }
 
       // Read local HTML, CSS, and JS securely in Dart (no unrestricted file:// WebView access needed)
-      String htmlContent = await file.readAsString();
+      String htmlContent = (await readLocalTextFile(filePath)) ?? '';
 
-      final cssFile = File(p.join(bundle.localDir, 'shared', 'revision.css'));
-      final jsFile = File(p.join(bundle.localDir, 'shared', 'revision.js'));
-      final cssExists = await cssFile.exists();
-      final jsExists = await jsFile.exists();
+      final cssPath = p.join(bundle.localDir, 'shared', 'revision.css');
+      final jsPath = p.join(bundle.localDir, 'shared', 'revision.js');
+      final cssExists = await localFileExists(cssPath);
+      final jsExists = await localFileExists(jsPath);
       _diagnostics.add('CSS exists: $cssExists | JS exists: $jsExists');
 
       if (cssExists) {
-        final cssText = await cssFile.readAsString();
+        final cssText = (await readLocalTextFile(cssPath)) ?? '';
         htmlContent = htmlContent.replaceFirst(
           '<link rel="stylesheet" href="../../shared/revision.css">',
           '<style>\n$cssText\n</style>',
@@ -112,15 +113,40 @@ class _RevisionViewerScreenState extends ConsumerState<RevisionViewerScreen> {
       }
 
       if (jsExists) {
-        final jsText = await jsFile.readAsString();
+        final jsText = (await readLocalTextFile(jsPath)) ?? '';
         htmlContent = htmlContent.replaceFirst(
           '<script src="../../shared/revision.js"></script>',
           '<script>\n$jsText\n</script>',
         );
       }
 
-      final lang = ref.read(localeProvider).languageCode == 'kn' ? 'kn' : 'en';
+      final localeCode = ref.read(localeProvider).languageCode;
+      final lang = (localeCode == 'kn' || localeCode == 'hi') ? localeCode : 'en';
       final isDark = ref.read(themeModeProvider) == ThemeMode.dark;
+
+      if (kIsWeb) {
+        final webBootstrap = '''
+<script>
+window.ShikshaBridge = {
+  postMessage: function(msg) { window.parent.postMessage(msg, '*'); }
+};
+window.addEventListener('DOMContentLoaded', function() {
+  if (typeof setLang === 'function') setLang('$lang');
+  document.body.classList.toggle('dark', $isDark);
+});
+</script>
+''';
+        final webHtml = htmlContent.contains('</body>')
+            ? htmlContent.replaceFirst('</body>', '$webBootstrap</body>')
+            : '$htmlContent\n$webBootstrap';
+        if (mounted) {
+          setState(() {
+            _webHtmlContent = webHtml;
+            _isLoading = false;
+          });
+        }
+        return;
+      }
 
       final controller = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -261,7 +287,13 @@ class _RevisionViewerScreenState extends ConsumerState<RevisionViewerScreen> {
                 Expanded(
                   child: Stack(
                     children: [
-                      if (_controller != null) WebViewWidget(controller: _controller!),
+                      if (kIsWeb && _webHtmlContent != null)
+                        RevisionWebHtmlView(
+                          htmlContent: _webHtmlContent!,
+                          onBridgeMessage: _handleBridgeMessage,
+                        )
+                      else if (_controller != null)
+                        WebViewWidget(controller: _controller!),
                       if (_isLoading) const Center(child: CircularProgressIndicator()),
                     ],
                   ),

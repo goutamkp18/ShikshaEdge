@@ -40,7 +40,9 @@ final adaptiveQuizServiceProvider = Provider<AdaptiveQuizService>((ref) {
 });
 
 final connectivityServiceProvider = Provider<ConnectivityService>((ref) {
-  return ConnectivityService();
+  final service = ConnectivityService();
+  ref.onDispose(() => service.dispose());
+  return service;
 });
 
 final syncServiceProvider = Provider<SyncService>((ref) {
@@ -75,6 +77,10 @@ final classroomServiceProvider = Provider<ClassroomService>((ref) {
 /// Currently viewed curriculum class (Exploration vs My Class).
 /// Never modifies student.classId (authoritative primary_class_id).
 final activeViewClassIdProvider = StateProvider<String?>((ref) => null);
+
+/// Incremented whenever curriculum or audio bundles are installed or removed
+/// so the dashboard immediately reloads subjects and resource cards.
+final bundleRevisionProvider = StateProvider<int>((ref) => 0);
 
 // Active Student State
 class ActiveStudentNotifier extends StateNotifier<AsyncValue<Student?>> {

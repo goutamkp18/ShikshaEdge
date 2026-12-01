@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
+import '../../../core/platform/platform_io.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../services/audio/audio_service.dart';
 import '../../../services/bundles/bundle_manager_service.dart';
@@ -68,7 +68,7 @@ class _RevisionAudioPlayerState extends ConsumerState<RevisionAudioPlayer> {
     );
 
     bool loaded = false;
-    if (mp3Path != null && await File(mp3Path).exists()) {
+    if (mp3Path != null && await localFileExists(mp3Path)) {
       loaded = await _audioService.loadFileAudio(mp3Path);
     }
 

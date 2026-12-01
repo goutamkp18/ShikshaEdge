@@ -89,6 +89,7 @@ class ContentRepository {
     required bool isCompleted,
   }) async {
     final db = await _dbHelper.database;
+    final now = DateTime.now().toIso8601String();
     await db.insert(
       'lesson_progress',
       {
@@ -97,7 +98,8 @@ class ContentRepository {
         'lesson_id': lessonId,
         'last_slide_index': lastSlideIndex,
         'is_completed': isCompleted ? 1 : 0,
-        'completed_at': isCompleted ? DateTime.now().toIso8601String() : null,
+        'last_read_at': now,
+        'completed_at': isCompleted ? now : null,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );

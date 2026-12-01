@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/models.dart';
+import '../../services/bundles/bundle_manager_service.dart';
 import '../../services/synchronization/sync_service.dart';
 import '../../shared/providers/app_providers.dart';
 
@@ -417,53 +418,92 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   FutureBuilder<Map<String, dynamic>>(
                     future: () async {
                       final mgr = ref.read(bundleManagerServiceProvider);
-                      final cls = student?.classId ?? 'class_6';
-                      final installed = await mgr.getInstalledAudioBundle(cls);
-                      return {'installed': installed, 'classId': cls};
+                      final installedMap = await mgr.getInstalledAudioBundlesMap();
+                      List<AudioBundleCatalogItem> catalog = [];
+                      try {
+                        catalog = await mgr.fetchPublishedAudioCatalogue();
+                      } catch (_) {}
+                      return {'installed': installedMap, 'catalog': catalog};
                     }(),
                     builder: (context, snap) {
-                      final installed = snap.data?['installed'];
-                      final cls = (snap.data?['classId'] as String?) ?? 'class_6';
-                      final hasAudio = installed != null;
-                      return ListTile(
+                      final installedMap =
+                          (snap.data?['installed'] as Map<String, InstalledAudioBundleInfo>?) ?? {};
+                      final catalog = (snap.data?['catalog'] as List<AudioBundleCatalogItem>?) ?? [];
+                      final isApproved = student?.hasApprovedClassroom == true;
+                      final myClassId = student?.classId ?? '';
+                      const allGrades = ['class_3', 'class_4', 'class_5', 'class_6', 'class_7'];
+
+                      return ExpansionTile(
                         leading: const Icon(Icons.headphones_rounded, color: AppColors.primaryIndigo),
-                        title: const Text('Offline Audio Storage'),
+                        title: const Text('Offline Audio Packs'),
                         subtitle: Text(
-                          hasAudio
-                              ? '${cls.toUpperCase().replaceAll('_', ' ')} • v${installed.version} • ${installed.audioCount} lectures • ${(installed.extractedSizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB'
-                              : 'No optional audio downloaded (curriculum works offline)',
+                          installedMap.containsKey(myClassId)
+                              ? '${myClassId.toUpperCase().replaceAll('_', ' ')} • ${installedMap[myClassId]!.audioCount} lectures installed'
+                              : 'All 5 grades • Optional offline audio (EN/KN/HI)',
                         ),
-                        trailing: hasAudio
-                            ? TextButton(
-                                onPressed: () async {
-                                  final ok = await showDialog<bool>(
-                                    context: context,
-                                    builder: (ctx) => AlertDialog(
-                                      title: const Text('Remove Offline Audio?'),
-                                      content: const Text(
-                                        'Remove offline audio lectures? Your chapters, quizzes and learning progress will not be deleted. You can download the audio again later.',
-                                      ),
-                                      actions: [
-                                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                                        ElevatedButton(
-                                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.errorRed),
-                                          onPressed: () => Navigator.pop(ctx, true),
-                                          child: const Text('Remove Audio'),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                  if (ok == true) {
-                                    await ref.read(bundleManagerServiceProvider).removeAudioBundle(cls);
-                                    if (mounted) setState(() {});
-                                  }
-                                },
-                                child: const Text('Remove', style: TextStyle(color: AppColors.errorRed)),
-                              )
-                            : TextButton(
-                                onPressed: () => context.push('/content-packs'),
-                                child: const Text('Download'),
-                              ),
+                        children: allGrades.map((cls) {
+                          final inst = installedMap[cls];
+                          final cat = catalog.cast<AudioBundleCatalogItem?>().firstWhere(
+                                (c) => c?.classId == cls,
+                                orElse: () => null,
+                              );
+                          final isAuthorized = isApproved && cls == myClassId;
+                          final gradeLabel = cls.toUpperCase().replaceAll('_', ' ');
+                          final sizeMb = cat != null
+                              ? '${(cat.fileSizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB'
+                              : (inst != null
+                                  ? '${(inst.extractedSizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB'
+                                  : '--');
+                          final countStr = cat != null
+                              ? '${cat.audioCount} recordings'
+                              : (inst != null ? '${inst.audioCount} recordings' : 'Optional audio');
+
+                          return ListTile(
+                            dense: true,
+                            title: Text('$gradeLabel Audio Pack${cls == myClassId ? ' (My Class)' : ''}'),
+                            subtitle: Text('$countStr • EN/KN/HI • $sizeMb${cat != null ? ' • v${cat.version}' : ''}'),
+                            trailing: !isAuthorized
+                                ? const Icon(Icons.lock_outline_rounded, size: 18, color: AppColors.secondaryText)
+                                : (inst != null
+                                    ? TextButton(
+                                        onPressed: () async {
+                                          final ok = await showDialog<bool>(
+                                            context: context,
+                                            builder: (ctx) => AlertDialog(
+                                              title: const Text('Remove Offline Audio?'),
+                                              content: const Text(
+                                                'Remove offline audio lectures? Your chapters, quizzes and learning progress will not be deleted.',
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                    onPressed: () => Navigator.pop(ctx, false),
+                                                    child: const Text('Cancel')),
+                                                ElevatedButton(
+                                                  style: ElevatedButton.styleFrom(
+                                                      backgroundColor: AppColors.errorRed),
+                                                  onPressed: () => Navigator.pop(ctx, true),
+                                                  child: const Text('Remove Audio'),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                          if (ok == true) {
+                                            await ref
+                                                .read(bundleManagerServiceProvider)
+                                                .removeAudioBundle(cls);
+                                            ref.read(bundleRevisionProvider.notifier).state++;
+                                            if (mounted) setState(() {});
+                                          }
+                                        },
+                                        child: const Text('Remove',
+                                            style: TextStyle(color: AppColors.errorRed)),
+                                      )
+                                    : TextButton(
+                                        onPressed: () => context.push('/content-packs'),
+                                        child: const Text('Download'),
+                                      )),
+                          );
+                        }).toList(),
                       );
                     },
                   ),
@@ -473,14 +513,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: const Text('Local SQLite Database'),
                     subtitle: const Text('shikshaedge.db • Healthy & Sandboxed'),
                     trailing: const Icon(Icons.check_circle_rounded, color: AppColors.successGreen, size: 20),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.how_to_reg_rounded, color: AppColors.primaryIndigo),
-                    title: const Text('Teacher Join Requests'),
-                    subtitle: const Text('Review & approve student classroom requests'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => context.push('/teacher-requests'),
                   ),
                 ],
               ),
@@ -599,6 +631,66 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 );
               },
+            ),
+
+            const SizedBox(height: 24),
+
+            // Offline QR Synchronization Card (Method B / C)
+            const Text(
+              'Offline QR Sync',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.qr_code_2_rounded,
+                          color: AppColors.primaryIndigo, size: 22),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Share your learning progress with your teacher via QR code without internet.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.secondaryText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: (student != null && student.hasApprovedClassroom)
+                          ? () => context.push('/offline-qr-sync/generate')
+                          : null,
+                      icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                      label: const Text('Generate Progress QR', style: TextStyle(fontSize: 13)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: () => context.push('/offline-qr-sync'),
+                      icon: const Icon(Icons.history_rounded, size: 16),
+                      label: const Text(
+                        'Open Offline QR Sync & History',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
 
             const SizedBox(height: 28),
