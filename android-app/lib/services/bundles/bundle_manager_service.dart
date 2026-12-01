@@ -1,0 +1,626 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/config/app_config.dart';
+import '../../core/database/database_helper.dart';
+import '../connectivity/connectivity_service.dart';
+import '../synchronization/sync_service.dart';
+
+enum BundleInstallStage {
+  idle,
+  checking,
+  downloading,
+  verifying,
+  extracting,
+  importing,
+  completed,
+  failed,
+}
+
+class BundleInstallMetrics {
+  final String classId;
+  final int expectedBytes;
+  final int downloadedBytes;
+  final int downloadDurationMs;
+  final double averageSpeedKbps;
+  final int checksumDurationMs;
+  final int extractionDurationMs;
+  final int sqliteImportDurationMs;
+  final int totalDurationMs;
+  final int installedSizeBytes;
+
+  BundleInstallMetrics({
+    required this.classId,
+    required this.expectedBytes,
+    required this.downloadedBytes,
+    required this.downloadDurationMs,
+    required this.averageSpeedKbps,
+    required this.checksumDurationMs,
+    required this.extractionDurationMs,
+    required this.sqliteImportDurationMs,
+    required this.totalDurationMs,
+    required this.installedSizeBytes,
+  });
+}
+
+class BundleCatalogItem {
+  final String bundleId;
+  final String classId;
+  final String version;
+  final String storagePath;
+  final int fileSizeBytes;
+  final String sha256Hash;
+  final int chapterCount;
+  final int questionCount;
+  final int revisionPageCount;
+  final int audioCount;
+  final String curriculumCoverage;
+  final List<String> includedSubjects;
+  final String status;
+
+  BundleCatalogItem({
+    required this.bundleId,
+    required this.classId,
+    required this.version,
+    required this.storagePath,
+    required this.fileSizeBytes,
+    required this.sha256Hash,
+    required this.chapterCount,
+    required this.questionCount,
+    required this.revisionPageCount,
+    required this.audioCount,
+    required this.curriculumCoverage,
+    required this.includedSubjects,
+    required this.status,
+  });
+
+  factory BundleCatalogItem.fromMap(Map<String, dynamic> map) {
+    final rawSubj = map['included_subjects'];
+    List<String> subjects = [];
+    if (rawSubj is List) {
+      subjects = rawSubj.map((e) => e.toString()).toList();
+    } else if (rawSubj is String && rawSubj.isNotEmpty) {
+      try {
+        subjects = (json.decode(rawSubj) as List).map((e) => e.toString()).toList();
+      } catch (_) {}
+    }
+
+    return BundleCatalogItem(
+      bundleId: map['bundle_id'] as String,
+      classId: map['class_id'] as String,
+      version: map['version'] as String,
+      storagePath: map['storage_path'] as String,
+      fileSizeBytes: (map['file_size_bytes'] as num).toInt(),
+      sha256Hash: map['sha256_hash'] as String,
+      chapterCount: (map['chapter_count'] as num?)?.toInt() ?? 0,
+      questionCount: (map['question_count'] as num?)?.toInt() ?? 0,
+      revisionPageCount: (map['revision_page_count'] as num?)?.toInt() ?? 0,
+      audioCount: (map['audio_count'] as num?)?.toInt() ?? 0,
+      curriculumCoverage: (map['curriculum_coverage'] as String?) ?? '',
+      includedSubjects: subjects,
+      status: (map['status'] as String?) ?? 'published',
+    );
+  }
+}
+
+class InstalledBundleInfo {
+  final String classId;
+  final String bundleId;
+  final String version;
+  final String sha256Hash;
+  final int fileSizeBytes;
+  final String localDir;
+  final int chapterCount;
+  final int questionCount;
+  final String curriculumCoverage;
+  final List<String> includedSubjects;
+  final String status;
+  final String installedAt;
+
+  InstalledBundleInfo({
+    required this.classId,
+    required this.bundleId,
+    required this.version,
+    required this.sha256Hash,
+    required this.fileSizeBytes,
+    required this.localDir,
+    required this.chapterCount,
+    required this.questionCount,
+    required this.curriculumCoverage,
+    required this.includedSubjects,
+    required this.status,
+    required this.installedAt,
+  });
+
+  factory InstalledBundleInfo.fromMap(Map<String, dynamic> map) {
+    List<String> subjects = [];
+    final rawSubj = map['included_subjects'];
+    if (rawSubj is String && rawSubj.isNotEmpty) {
+      try {
+        subjects = (json.decode(rawSubj) as List).map((e) => e.toString()).toList();
+      } catch (_) {}
+    }
+    return InstalledBundleInfo(
+      classId: map['class_id'] as String,
+      bundleId: map['bundle_id'] as String,
+      version: map['version'] as String,
+      sha256Hash: map['sha256_hash'] as String,
+      fileSizeBytes: (map['file_size_bytes'] as num).toInt(),
+      localDir: map['local_dir'] as String,
+      chapterCount: (map['chapter_count'] as num?)?.toInt() ?? 0,
+      questionCount: (map['question_count'] as num?)?.toInt() ?? 0,
+      curriculumCoverage: (map['curriculum_coverage'] as String?) ?? '',
+      includedSubjects: subjects,
+      status: map['status'] as String,
+      installedAt: map['installed_at'] as String,
+    );
+  }
+}
+
+class BundleManagerService {
+  static const int maxExtractedBytes = 50 * 1024 * 1024; // 50 MB ZIP bomb guard
+
+  final DatabaseHelper _dbHelper;
+  final ConnectivityService _connectivity;
+  final SyncService _syncService;
+  final Set<String> _activeDownloads = {};
+  final Map<String, BundleInstallMetrics> _lastMetrics = {};
+
+  BundleManagerService({
+    DatabaseHelper? dbHelper,
+    ConnectivityService? connectivity,
+    SyncService? syncService,
+  })  : _dbHelper = dbHelper ?? DatabaseHelper.instance,
+        _connectivity = connectivity ?? ConnectivityService(),
+        _syncService = syncService ?? SyncService(autoSync: false);
+
+  bool isDownloading(String classId) => _activeDownloads.contains(classId);
+  BundleInstallMetrics? getMetricsForClass(String classId) => _lastMetrics[classId];
+
+  Future<Map<String, InstalledBundleInfo>> getInstalledBundlesMap() async {
+    final db = await _dbHelper.database;
+    final rows = await db.query('installed_bundles');
+    final map = <String, InstalledBundleInfo>{};
+    for (var r in rows) {
+      final info = InstalledBundleInfo.fromMap(r);
+      map[info.classId] = info;
+    }
+    return map;
+  }
+
+  Future<InstalledBundleInfo?> getInstalledBundle(String classId) async {
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      'installed_bundles',
+      where: 'class_id = ?',
+      whereArgs: [classId],
+    );
+    if (rows.isEmpty) return null;
+    return InstalledBundleInfo.fromMap(rows.first);
+  }
+
+  /// Fetch published bundle catalogue from Supabase with explicit 15s timeout.
+  Future<List<BundleCatalogItem>> fetchPublishedCatalogue() async {
+    final isOnline = await _connectivity.checkIsOnline();
+    if (!isOnline) {
+      throw Exception('Internet connection is unavailable.');
+    }
+    final url = await AppConfig.getSavedSupabaseUrl();
+    final anonKey = await AppConfig.getSavedSupabaseAnonKey();
+    if (url == null || anonKey == null) {
+      throw Exception('Cloud backend not configured.');
+    }
+
+    final client = SupabaseClient(url, anonKey);
+    await _syncService.getOrCreateAuthenticatedUser(client).timeout(
+      const Duration(seconds: 15),
+      onTimeout: () => throw TimeoutException('Authentication timed out while checking bundles.'),
+    );
+
+    final rows = await client
+        .from('content_bundles')
+        .select()
+        .eq('status', 'published')
+        .order('class_id', ascending: true)
+        .timeout(
+          const Duration(seconds: 15),
+          onTimeout: () => throw TimeoutException('Timed out fetching bundle catalogue.'),
+        );
+
+    return (rows as List)
+        .map((r) => BundleCatalogItem.fromMap(Map<String, dynamic>.from(r)))
+        .toList();
+  }
+
+  Future<BundleCatalogItem?> fetchBundleForClass(String classId) async {
+    final list = await fetchPublishedCatalogue();
+    for (var item in list) {
+      if (item.classId == classId) return item;
+    }
+    return null;
+  }
+
+  /// Validates that a ZIP archive path is safe against path traversal.
+  static bool isSafeZipPath(String entryName) {
+    if (entryName.isEmpty) return false;
+    if (entryName.startsWith('/') || entryName.startsWith('\\')) return false;
+    if (entryName.contains('..')) return false;
+    if (entryName.contains(':')) return false;
+    return true;
+  }
+
+  /// Downloads, validates SHA-256, extracts, verifies checksums, and imports bundle atomically.
+  Future<InstalledBundleInfo> downloadAndInstallBundle(
+    BundleCatalogItem item, {
+    void Function(BundleInstallStage stage, double progress, String message)? onProgress,
+  }) async {
+    if (_activeDownloads.contains(item.classId)) {
+      throw Exception('Download already in progress for ${item.classId}.');
+    }
+    _activeDownloads.add(item.classId);
+
+    final totalSw = Stopwatch()..start();
+    Directory? tmpExtractDir;
+    File? tmpZipFile;
+    http.Client? httpClient;
+
+    try {
+      onProgress?.call(BundleInstallStage.checking, 0.03, 'Checking network and authenticating...');
+      final isOnline = await _connectivity.checkIsOnline();
+      if (!isOnline) {
+        throw Exception('No internet connection. Please connect and retry.');
+      }
+
+      final url = await AppConfig.getSavedSupabaseUrl();
+      final anonKey = await AppConfig.getSavedSupabaseAnonKey();
+      if (url == null || anonKey == null) {
+        throw Exception('Cloud backend not configured.');
+      }
+
+      final client = SupabaseClient(url, anonKey);
+      await _syncService.getOrCreateAuthenticatedUser(client).timeout(
+        const Duration(seconds: 15),
+        onTimeout: () => throw TimeoutException('Authentication timed out.'),
+      );
+      final accessToken = client.auth.currentSession?.accessToken;
+
+      final supportDir = await getApplicationSupportDirectory();
+      final tmpRoot = Directory(p.join(supportDir.path, 'tmp_bundles'));
+      if (!await tmpRoot.exists()) await tmpRoot.create(recursive: true);
+
+      tmpZipFile = File(p.join(tmpRoot.path, '${item.classId}_${item.version}.zip'));
+      if (await tmpZipFile.exists()) await tmpZipFile.delete();
+
+      // 1. Stream download with real byte progress, speed (KB/s), and 45s timeout
+      final dlSw = Stopwatch()..start();
+      onProgress?.call(BundleInstallStage.downloading, 0.05, 'Downloading ${item.classId.toUpperCase()}...');
+      final downloadUrl = '$url/storage/v1/object/curriculum-bundles/${item.storagePath}';
+
+      httpClient = http.Client();
+      final request = http.Request('GET', Uri.parse(downloadUrl));
+      request.headers['apikey'] = anonKey;
+      if (accessToken != null) {
+        request.headers['Authorization'] = 'Bearer $accessToken';
+      }
+
+      final streamedResp = await httpClient.send(request).timeout(
+        const Duration(seconds: 20),
+        onTimeout: () => throw TimeoutException('Connection timed out reaching bundle storage.'),
+      );
+
+      if (streamedResp.statusCode != 200) {
+        final errBody = await streamedResp.stream.bytesToString().timeout(const Duration(seconds: 5));
+        throw Exception('Bundle download failed (HTTP ${streamedResp.statusCode}): $errBody');
+      }
+
+      final totalBytes = streamedResp.contentLength ?? item.fileSizeBytes;
+      int received = 0;
+      final sink = tmpZipFile.openWrite();
+
+      await for (final chunk in streamedResp.stream.timeout(
+        const Duration(seconds: 30),
+        onTimeout: (sinkCtrl) => sinkCtrl.addError(TimeoutException('Download stream stalled.')),
+      )) {
+        sink.add(chunk);
+        received += chunk.length;
+        if (totalBytes > 0) {
+          final pct = (received / totalBytes).clamp(0.0, 1.0);
+          final elapsedSec = (dlSw.elapsedMilliseconds / 1000.0).clamp(0.05, 3600.0);
+          final speedKbps = (received / 1024.0) / elapsedSec;
+          onProgress?.call(
+            BundleInstallStage.downloading,
+            0.05 + pct * 0.65,
+            'Downloading ${(received / 1024).toStringAsFixed(1)} / ${(totalBytes / 1024).toStringAsFixed(1)} KB (${speedKbps.toStringAsFixed(1)} KB/s)',
+          );
+        }
+      }
+      await sink.flush();
+      await sink.close();
+      dlSw.stop();
+
+      final dlDurationMs = dlSw.elapsedMilliseconds;
+      final avgSpeedKbps = dlDurationMs > 0 ? (received / 1024.0) / (dlDurationMs / 1000.0) : 0.0;
+
+      // 2. Validate file size and SHA-256 hash
+      final chkSw = Stopwatch()..start();
+      onProgress?.call(BundleInstallStage.verifying, 0.75, 'Verifying SHA-256 checksum...');
+      final actualSize = await tmpZipFile.length();
+      if (item.fileSizeBytes > 0 && actualSize != item.fileSizeBytes) {
+        throw Exception('Downloaded size mismatch ($actualSize vs ${item.fileSizeBytes} bytes).');
+      }
+
+      final zipBytes = await tmpZipFile.readAsBytes();
+      final actualSha = sha256.convert(zipBytes).toString();
+      if (actualSha.toLowerCase() != item.sha256Hash.toLowerCase()) {
+        throw Exception('Checksum mismatch: expected ${item.sha256Hash.substring(0, 12)}..., got ${actualSha.substring(0, 12)}...');
+      }
+
+      // 3. Extract safely to temporary directory with ZIP-slip & size protection
+      final extSw = Stopwatch()..start();
+      onProgress?.call(BundleInstallStage.extracting, 0.82, 'Extracting revision assets...');
+      tmpExtractDir = Directory(p.join(tmpRoot.path, '${item.classId}_extract'));
+      if (await tmpExtractDir.exists()) await tmpExtractDir.delete(recursive: true);
+      await tmpExtractDir.create(recursive: true);
+
+      final archive = ZipDecoder().decodeBytes(zipBytes);
+      int totalExtracted = 0;
+      for (final file in archive) {
+        if (!file.isFile) continue;
+        if (!isSafeZipPath(file.name)) {
+          throw Exception('Unsafe ZIP entry path rejected: ${file.name}');
+        }
+        final data = file.content as List<int>;
+        totalExtracted += data.length;
+        if (totalExtracted > maxExtractedBytes) {
+          throw Exception('Bundle exceeds maximum allowed extraction size.');
+        }
+        final outFile = File(p.join(tmpExtractDir.path, file.name));
+        await outFile.parent.create(recursive: true);
+        await outFile.writeAsBytes(data, flush: true);
+      }
+      extSw.stop();
+
+      // 4. Validate manifest & internal checksums
+      final manifestFile = File(p.join(tmpExtractDir.path, 'manifest.json'));
+      final contentFile = File(p.join(tmpExtractDir.path, 'content.json'));
+      final checksumsFile = File(p.join(tmpExtractDir.path, 'checksums.json'));
+
+      if (!await manifestFile.exists() || !await contentFile.exists() || !await checksumsFile.exists()) {
+        throw Exception('Invalid bundle structure: missing manifest, content, or checksums.');
+      }
+
+      final manifest = json.decode(await manifestFile.readAsString()) as Map<String, dynamic>;
+      if (manifest['class_id'] != item.classId) {
+        throw Exception('Manifest class mismatch.');
+      }
+
+      final checksums = json.decode(await checksumsFile.readAsString()) as Map<String, dynamic>;
+      for (final entry in checksums.entries) {
+        if (!isSafeZipPath(entry.key)) {
+          throw Exception('Invalid checksum path: ${entry.key}');
+        }
+        final target = File(p.join(tmpExtractDir.path, entry.key));
+        if (!await target.exists()) {
+          throw Exception('Missing extracted file: ${entry.key}');
+        }
+        final fileHash = sha256.convert(await target.readAsBytes()).toString();
+        if (fileHash != entry.value) {
+          throw Exception('File integrity check failed for ${entry.key}.');
+        }
+      }
+      chkSw.stop();
+
+      // 5. Move validated assets to permanent app-private bundle directory
+      final impSw = Stopwatch()..start();
+      onProgress?.call(BundleInstallStage.importing, 0.90, 'Importing into offline database...');
+      final bundlesRoot = Directory(p.join(supportDir.path, 'bundles'));
+      if (!await bundlesRoot.exists()) await bundlesRoot.create(recursive: true);
+
+      final targetDir = Directory(p.join(bundlesRoot.path, item.classId));
+      final backupDir = Directory(p.join(bundlesRoot.path, '${item.classId}_backup'));
+      if (await backupDir.exists()) await backupDir.delete(recursive: true);
+      if (await targetDir.exists()) await targetDir.rename(backupDir.path);
+
+      try {
+        await tmpExtractDir.rename(targetDir.path);
+      } catch (e) {
+        if (await backupDir.exists() && !await targetDir.exists()) {
+          await backupDir.rename(targetDir.path);
+        }
+        rethrow;
+      }
+
+      // 6. Import structured content into SQLite (preserving student attempts & mastery)
+      final contentJson = json.decode(
+        await File(p.join(targetDir.path, 'content.json')).readAsString(),
+      ) as Map<String, dynamic>;
+
+      await _importContentIntoSqlite(
+        contentJson: contentJson,
+        item: item,
+        localDir: targetDir.path,
+      );
+      impSw.stop();
+
+      if (await backupDir.exists()) await backupDir.delete(recursive: true);
+      if (await tmpZipFile.exists()) await tmpZipFile.delete();
+      totalSw.stop();
+
+      _lastMetrics[item.classId] = BundleInstallMetrics(
+        classId: item.classId,
+        expectedBytes: item.fileSizeBytes,
+        downloadedBytes: actualSize,
+        downloadDurationMs: dlDurationMs,
+        averageSpeedKbps: avgSpeedKbps,
+        checksumDurationMs: chkSw.elapsedMilliseconds,
+        extractionDurationMs: extSw.elapsedMilliseconds,
+        sqliteImportDurationMs: impSw.elapsedMilliseconds,
+        totalDurationMs: totalSw.elapsedMilliseconds,
+        installedSizeBytes: totalExtracted,
+      );
+
+      onProgress?.call(BundleInstallStage.completed, 1.0, 'Installed in ${(totalSw.elapsedMilliseconds / 1000).toStringAsFixed(1)}s');
+      return (await getInstalledBundle(item.classId))!;
+    } catch (e) {
+      debugPrint('[BundleManager] Install error for ${item.classId}: $e');
+      if (tmpExtractDir != null && await tmpExtractDir.exists()) {
+        try { await tmpExtractDir.delete(recursive: true); } catch (_) {}
+      }
+      if (tmpZipFile != null && await tmpZipFile.exists()) {
+        try { await tmpZipFile.delete(); } catch (_) {}
+      }
+      rethrow;
+    } finally {
+      httpClient?.close();
+      _activeDownloads.remove(item.classId);
+    }
+  }
+
+  Future<void> _importContentIntoSqlite({
+    required Map<String, dynamic> contentJson,
+    required BundleCatalogItem item,
+    required String localDir,
+  }) async {
+    final db = await _dbHelper.database;
+    await db.transaction((txn) async {
+      await txn.insert('content_packs', {
+        'id': item.bundleId,
+        'name': contentJson['name'] ?? '${item.classId.toUpperCase()} Bundle',
+        'class_id': item.classId,
+        'version': item.version,
+        'installed_at': DateTime.now().toIso8601String(),
+        'is_bundled': 0,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+      await txn.insert('installed_bundles', {
+        'class_id': item.classId,
+        'bundle_id': item.bundleId,
+        'version': item.version,
+        'sha256_hash': item.sha256Hash,
+        'file_size_bytes': item.fileSizeBytes,
+        'local_dir': localDir,
+        'chapter_count': item.chapterCount,
+        'question_count': item.questionCount,
+        'curriculum_coverage': item.curriculumCoverage,
+        'included_subjects': json.encode(item.includedSubjects),
+        'status': 'installed',
+        'installed_at': DateTime.now().toIso8601String(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+      final subjects = contentJson['subjects'] as List<dynamic>? ?? [];
+      for (var s in subjects) {
+        await txn.insert('subjects', {
+          'id': s['id'],
+          'class_id': s['class_id'],
+          'name': s['name'],
+          'name_kn': s['name_kn'],
+          'icon_name': s['icon_name'],
+          'color_hex': s['color_hex'],
+          'order_index': s['order_index'],
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+        final topics = s['topics'] as List<dynamic>? ?? [];
+        for (var t in topics) {
+          await txn.insert('topics', {
+            'id': t['id'],
+            'subject_id': t['subject_id'],
+            'title': t['title'],
+            'title_kn': t['title_kn'],
+            'description': t['description'] ?? '',
+            'description_kn': t['description_kn'] ?? '',
+            'order_index': t['order_index'],
+            'revision_page': t['revision_page'],
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+          if (t['skills'] != null) {
+            for (var sk in t['skills']) {
+              await txn.insert('skills', {
+                'id': sk['id'],
+                'topic_id': t['id'],
+                'name': sk['name'],
+                'name_kn': sk['name_kn'],
+                'initial_mastery': sk['initial_mastery'] ?? 0.30,
+              }, conflictAlgorithm: ConflictAlgorithm.ignore);
+            }
+          }
+
+          if (t['lessons'] != null) {
+            for (var l in t['lessons']) {
+              await txn.insert('lessons', {
+                'id': l['id'],
+                'topic_id': l['topic_id'],
+                'skill_id': l['skill_id'],
+                'title': l['title'],
+                'title_kn': l['title_kn'],
+                'content_json': json.encode(l['slides']),
+                'audio_en_path': l['audio_en_path'],
+                'audio_kn_path': l['audio_kn_path'],
+                'order_index': l['order_index'] ?? 1,
+              }, conflictAlgorithm: ConflictAlgorithm.replace);
+            }
+          }
+
+          if (t['questions'] != null) {
+            for (var q in t['questions']) {
+              await txn.insert('questions', {
+                'id': q['id'],
+                'topic_id': q['topic_id'],
+                'skill_id': q['skill_id'],
+                'difficulty': q['difficulty'],
+                'question_text': q['question_text'],
+                'question_text_kn': q['question_text_kn'],
+                'question_text_hi': q['question_text_hi'],
+                'illustration_type': q['illustration_type'],
+                'illustration_data': q['illustration_data'],
+                'explanation': q['explanation'],
+                'explanation_kn': q['explanation_kn'],
+                'explanation_hi': q['explanation_hi'],
+                'hint': q['hint'],
+                'hint_kn': q['hint_kn'],
+                'hint_hi': q['hint_hi'],
+                'audio_en_path': q['audio_en_path'],
+                'audio_kn_path': q['audio_kn_path'],
+              }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+              if (q['options'] != null) {
+                int optIdx = 0;
+                for (var opt in q['options']) {
+                  await txn.insert('question_options', {
+                    'id': opt['id'],
+                    'question_id': q['id'],
+                    'option_text': opt['text'],
+                    'option_text_kn': opt['text_kn'],
+                    'option_text_hi': opt['text_hi'],
+                    'is_correct': opt['is_correct'] == true ? 1 : 0,
+                    'order_index': optIdx++,
+                  }, conflictAlgorithm: ConflictAlgorithm.replace);
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  /// Removes downloaded bundle files & metadata while preserving all student attempts & mastery.
+  Future<void> removeBundle(String classId) async {
+    final info = await getInstalledBundle(classId);
+    if (info != null) {
+      final dir = Directory(info.localDir);
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    }
+    final db = await _dbHelper.database;
+    await db.delete('installed_bundles', where: 'class_id = ?', whereArgs: [classId]);
+  }
+}

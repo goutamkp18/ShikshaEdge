@@ -1,0 +1,67 @@
+{
+  "board": "Karnataka State Board (KTBS / DSERT)",
+  "academic_year": "2026-27",
+  "classes": {
+    "class_3": {
+      "class_id": "class_3",
+      "grade": 3,
+      "coverage": "Complete (Maths Part 1 & 2, EVS Part 1 & 2); Partial (English SL Part 1, Kannada FL Part 1)",
+      "sources": [
+        {"subject": "Mathematics", "medium": "Kannada", "part": "Part 1", "filename": "3rd Kannada Maths Part-1 2026-27.pdf", "pages": 160},
+        {"subject": "Mathematics", "medium": "Kannada", "part": "Part 2", "filename": "3rd Kannada Maths Part-2 2026-27.pdf", "pages": 144},
+        {"subject": "Environmental Studies", "medium": "Kannada", "part": "Part 1", "filename": "3rd Kannada EVS Part-1 2026-27.pdf", "pages": 120},
+        {"subject": "Environmental Studies", "medium": "Kannada", "part": "Part 2", "filename": "3rd Kannada EVS Part-2 2026-27.pdf", "pages": 104},
+        {"subject": "English", "medium": "Second Language", "part": "Part 1", "filename": "3rd English SL Part - 1 2026-27.pdf", "pages": 88, "duplicate_ignored": "3rd English SL Part - 1 2026-27 (1).pdf"},
+        {"subject": "Kannada", "medium": "First Language", "part": "Part 1", "filename": "3rd  KANNADA FL  Part 1 2026-27.pdf", "pages": 72}
+      ]
+    },
+    "class_4": {
+      "class_id": "class_4",
+      "grade": 4,
+      "coverage": "Part 1 Only (Partial Annual Syllabus: Maths, EVS, English SL, Kannada FL)",
+      "sources": [
+        {"subject": "Mathematics", "medium": "English & Kannada (Mapped)", "part": "Part 1", "filename": "4th English Maths Part 1 2026-27.pdf / 4th Kannada Maths Part-1 2026-27.pdf", "pages": 168},
+        {"subject": "Environmental Studies", "medium": "English & Kannada (Mapped)", "part": "Part 1", "filename": "4th English EVS Part 1 2026-27.pdf / 4th Kannada EVS Part-1 2026-27.pdf", "pages": 128},
+        {"subject": "English", "medium": "Second Language", "part": "Part 1", "filename": "4th English SL Part-1 2026-27.pdf", "pages": 88},
+        {"subject": "Kannada", "medium": "First Language", "part": "Part 1", "filename": "4th KANNADA FL Part 1 2026-27.pdf", "pages": 72}
+      ]
+    },
+    "class_5": {
+      "class_id": "class_5",
+      "grade": 5,
+      "coverage": "Part 1 Only (Partial Annual Syllabus: Maths, EVS, English SL, Kannada FL)",
+      "sources": [
+        {"subject": "Mathematics", "medium": "Kannada", "part": "Part 1", "filename": "5th Kannada Maths  Part-1 2026-27.pdf", "pages": 160},
+        {"subject": "Environmental Studies", "medium": "Kannada", "part": "Part 1", "filename": "5th Kannada EVS  Part-1 2026-27.pdf", "pages": 120},
+        {"subject": "English", "medium": "Second Language", "part": "Part 1", "filename": "5th English SL Part - 1 2026-27.pdf", "pages": 56},
+        {"subject": "Kannada", "medium": "First Language", "part": "Part 1", "filename": "5th KANNADA FL Part 1 2026-27.pdf", "pages": 72}
+      ]
+    },
+    "class_6": {
+      "class_id": "class_6",
+      "grade": 6,
+      "coverage": "Part 1 Only (Partial Annual Syllabus: Maths, Science, Social Science, English TL, Kannada FL, Hindi TL)",
+      "sources": [
+        {"subject": "Mathematics", "medium": "Kannada", "part": "Part 1", "filename": "6th Kannada Maths Part 1 2026-27.pdf", "pages": 140},
+        {"subject": "Science", "medium": "Kannada", "part": "Part 1", "filename": "6th Kannada Science Part - 1 2026-27.pdf", "pages": 144},
+        {"subject": "Social Science", "medium": "Kannada", "part": "Part 1", "filename": "6th Kannada SS Part 1 2026-27.pdf", "pages": 168},
+        {"subject": "English", "medium": "Third Language", "part": "Part 1", "filename": "6th English TL Part - 1 2026-27.pdf", "pages": 64},
+        {"subject": "Kannada", "medium": "First Language", "part": "Part 1", "filename": "6th KANNADA FL Part 1 2026-27.pdf", "pages": 80},
+        {"subject": "Hindi", "medium": "Third Language", "part": "Part 1", "filename": "6th Hindi TL Part-1 2026-27.pdf", "pages": 88}
+      ]
+    },
+    "class_7": {
+      "class_id": "class_7",
+      "grade": 7,
+      "coverage": "Part 1 Only (Partial Annual Syllabus: Maths, Science, Social Science, English SL, Kannada FL, Hindi TL)",
+      "sources": [
+        {"subject": "Mathematics", "medium": "Kannada", "part": "Part 1", "filename": "7th Kannada Maths Part - 1 2026-27.pdf", "pages": 240},
+        {"subject": "Science", "medium": "Kannada", "part": "Part 1", "filename": "7th Kannada Science Part - 1 2026-27.pdf", "pages": 128},
+        {"subject": "Social Science", "medium": "Kannada", "part": "Part 1", "filename": "7th Kannada SS Part 1 2026-27.pdf", "pages": 200},
+        {"subject": "English", "medium": "Second Language", "part": "Part 1", "filename": "7th English SL Part - 1 2026-27.pdf", "pages": 96},
+        {"subject": "Kannada", "medium": "First Language", "part": "Part 1", "filename": "7th KANNADA FL Part 1 2026-27.pdf", "pages": 80},
+        {"subject": "Hindi", "medium": "Third Language", "part": "Part 1", "filename": "7th HINDI TL Part 1 2026-27.pdf", "pages": 56}
+      ]
+    }
+  }
+}

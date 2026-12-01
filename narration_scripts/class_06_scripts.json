@@ -1,0 +1,112 @@
+[
+  {
+    "chapter_id": "c06_math_ch01",
+    "class_id": "class_6",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Patterns in Mathematics. Mathematics studies patterns in numbers (odd, even, square, triangular numbers) and shapes. Key example: 1 + 3 + 5 + 7 = 16, which is 4². Remember to avoid this mistake: Thinking 1 is not a square number (1 × 1 = 1 is a square number).",
+    "kn_script": "ಗಣಿತದಲ್ಲಿ ವಿನ್ಯಾಸಗಳು (Patterns in Mathematics) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಗಣಿತವು ಸಂಖ್ಯೆಗಳಲ್ಲಿ (ಬೆಸ, ಸಮ, ವರ್ಗ, ತ್ರಿಭುಜ ಸಂಖ್ಯೆಗಳು) ಮತ್ತು ಆಕೃತಿಗಳಲ್ಲಿನ ವಿನ್ಯಾಸಗಳನ್ನು ಅಧ್ಯಯನ ಮಾಡುತ್ತದೆ. ಉದಾಹರಣೆ: 1 + 3 + 5 + 7 = 16, ಅಂದರೆ 4². ಗಮನಿಸಿ: 1 ವರ್ಗ ಸಂಖ್ಯೆಯಲ್ಲ ಎಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c06_math_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c06_math_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c06_math_ch02",
+    "class_id": "class_6",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Lines and Angles. Distinguish points, line segments, lines, and rays. Classify angles as acute, right, obtuse, straight, or reflex. Key example: A sunbeam is like a ray: it starts at the sun and travels outward. Remember to avoid this mistake: Confusing a line (no endpoints) with a line segment (2 endpoints).",
+    "kn_script": "ರೇಖೆಗಳು ಮತ್ತು ಕೋನಗಳು (Lines & Angles) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಬಿಂದು, ರೇಖಾಖಂಡ, ಸರಳರೇಖೆ ಮತ್ತು ಕಿರಣಗಳ ನಡುವಿನ ವ್ಯತ್ಯಾಸ ಹಾಗೂ ಲಘು, ಲಂಬ, ವಿಶಾಲ, ಸರಳ ಮತ್ತು ಪ್ರತಿಕೋನಗಳನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: ಸೂರ್ಯನ ಕಿರಣವು ಒಂದು ಕಿರಣಕ್ಕೆ ಉದಾಹರಣೆಯಾಗಿದೆ. ಗಮನಿಸಿ: ಸರಳರೇಖೆ ಮತ್ತು ರೇಖಾಖಂಡವನ್ನು ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "target_en_file": "audio/en/c06_math_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c06_math_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c06_math_ch03",
+    "class_id": "class_6",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Number Play, Data Handling & Prime Time. Prime numbers have exactly 2 factors (1 and itself). Composite numbers have >2 factors. 1 is neither prime nor composite. Key example: 13 is prime (factors: 1, 13); 12 is composite (factors: 1, 2, 3, 4, 6, 12). Remember to avoid this mistake: Thinking 1 is a prime number or that 2 is composite.",
+    "kn_script": "ಸಂಖ್ಯಾ ಆಟ, ದತ್ತಾಂಶ ಮತ್ತು ಅವಿಭಾಜ್ಯ ಸಂಖ್ಯೆಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಅವಿಭಾಜ್ಯ ಸಂಖ್ಯೆಗಳಿಗೆ ಕೇವಲ 2 ಅಪವರ್ತನಗಳಿವೆ (1 ಮತ್ತು ಅದೇ ಸಂಖ್ಯೆ). 1 ಅವಿಭಾಜ್ಯವೂ ಅಲ್ಲ, ಭಾಜ್ಯವೂ ಅಲ್ಲ. ಉದಾಹರಣೆ: 13 ಅವಿಭಾಜ್ಯ (1, 13); 12 ಭಾಜ್ಯ (1, 2, 3, 4, 6, 12). ಗಮನಿಸಿ: 1 ಅನ್ನು ಅವಿಭಾಜ್ಯ ಸಂಖ್ಯೆ ಎಂದು ತಪ್ಪಾಗಿ ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c06_math_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c06_math_ch03_summary.mp3"
+  },
+  {
+    "chapter_id": "c06_sci_ch01",
+    "class_id": "class_6",
+    "subject": "Science",
+    "audio_status": "pending",
+    "en_script": "Welcome to Diversity in the Living World. Plants differ by stem/leaf venation (reticulate vs parallel) and root type (tap vs fibrous). Animals adapt to terrestrial and aquatic habitats. Key example: A camel has long legs and humps to survive desert heat and sand. Remember to avoid this mistake: Thinking cacti have no leaves (their spines are modified leaves to save water).",
+    "kn_script": "ಜೀವಜಗತ್ತಿನಲ್ಲಿ ವೈವಿಧ್ಯತೆ (Diversity in Living World) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಸಸ್ಯಗಳು ಎಲೆಯ ಸಿರೆವಿನ್ಯಾಸ (ಜಾಲ ಮತ್ತು ಸಮಾನಾಂತರ) ಹಾಗೂ ಬೇರಿನ ವಿಧಗಳಿಂದ ಭಿನ್ನವಾಗಿವೆ. ಪ್ರಾಣಿಗಳು ನೆಲ ಮತ್ತು ಜಲ ವಾಸಸ್ಥಾನಕ್ಕೆ ಹೊಂದಿಕೊಳ್ಳುತ್ತವೆ. ಉದಾಹರಣೆ: ಒಂಟೆಯು ಮರುಭೂಮಿಯಲ್ಲಿ ಬದುಕಲು ಉದ್ದನೆಯ ಕಾಲು ಮತ್ತು ಡುಬ್ಬವನ್ನು ಹೊಂದಿದೆ. ಗಮನಿಸಿ: ಪಾಪಾಸುಕಳ್ಳಿಗೆ ಎಲೆಗಳಿಲ್ಲ ಎಂದು ಭಾವಿಸುವುದು (ಮುಳ್ಳುಗಳೇ ಎಲೆಗಳು).",
+    "target_en_file": "audio/en/c06_sci_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c06_sci_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c06_sci_ch02",
+    "class_id": "class_6",
+    "subject": "Science",
+    "audio_status": "pending",
+    "en_script": "Welcome to Mindful Eating: Nutrients & Balanced Diet. Food contains Carbohydrates, Proteins, Fats, Vitamins, Minerals, and Dietary Fibre. Lack of nutrients causes deficiency diseases. Key example: Vitamin C in lemons and amla prevents bleeding gums (Scurvy). Remember to avoid this mistake: Thinking all fats are bad or skipping roughage (dietary fibre).",
+    "kn_script": "ಮನದುಂಬಿದ ಊಟ: ಸ್ವಸ್ಥ ಶರೀರಕ್ಕೆ ಸೋಪಾನ (Mindful Eating) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಆಹಾರದಲ್ಲಿ ಕಾರ್ಬೋಹೈಡ್ರೇಟ್, ಪ್ರೋಟೀನ್, ಕೊಬ್ಬು, ವಿಟಮಿನ್, ಖನಿಜಗಳು ಮತ್ತು ನಾರು ಇವೆ. ಪೋಷಕಾಂಶಗಳ ಕೊರತೆಯಿಂದ ಕೊರತೆ ರೋಗಗಳು ಬರುತ್ತವೆ. ಉದಾಹರಣೆ: ನಿಂಬೆ ಮತ್ತು ನೆಲ್ಲಿಕಾಯಿಯಲ್ಲಿರುವ ವಿಟಮಿನ್ ಸಿ ಸ್ಕರ್ವಿ ರೋಗವನ್ನು ತಡೆಯುತ್ತದೆ. ಗಮನಿಸಿ: ನಾರಿನಾಂಶದ (Roughage) ಮಹತ್ವವನ್ನು ನಿರ್ಲಕ್ಷಿಸುವುದು.",
+    "target_en_file": "audio/en/c06_sci_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c06_sci_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c06_sci_ch03",
+    "class_id": "class_6",
+    "subject": "Science",
+    "audio_status": "pending",
+    "en_script": "Welcome to Exploring Magnets, Measurement & Materials. Magnets attract iron, nickel, and cobalt; opposite poles attract, like poles repel. SI unit of length is metre (m). Materials vary by transparency and solubility. Key example: A freely suspended bar magnet always aligns in the North-South direction. Remember to avoid this mistake: Thinking all metals (like copper or aluminium) are attracted by magnets.",
+    "kn_script": "ಕಾಂತಗಳ ಅನ್ವೇಷಣೆ, ಉದ್ದದ ಅಳತೆ ಮತ್ತು ಸಾಮಗ್ರಿಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಕಾಂತವು ಕಬ್ಬಿಣ, ನಿಕಲ್, ಕೋಬಾಲ್ಟ್ ಆಕರ್ಷಿಸುತ್ತದೆ; ವಿರುದ್ಧ ಧ್ರುವಗಳು ಆಕರ್ಷಿಸುತ್ತವೆ, ಸಜಾತೀಯ ಧ್ರುವಗಳು ವಿಕರ್ಷಿಸುತ್ತವೆ. ಉದ್ದದ SI ಘಟಕ ಮೀಟರ್. ಉದಾಹರಣೆ: ಸ್ವತಂತ್ರವಾಗಿ ತೂಗುಹಾಕಿದ ದಂಡಕಾಂತ ಯಾವಾಗಲೂ ಉತ್ತರ-ದಕ್ಷಿಣ ದಿಕ್ಕಿನಲ್ಲಿ ನಿಲ್ಲುತ್ತದೆ. ಗಮನಿಸಿ: ಎಲ್ಲಾ ಲೋಹಗಳೂ ಕಾಂತಕ್ಕೆ ಆಕರ್ಷಿತವಾಗುತ್ತವೆ ಎಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c06_sci_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c06_sci_ch03_summary.mp3"
+  },
+  {
+    "chapter_id": "c06_ss_ch01",
+    "class_id": "class_6",
+    "subject": "Social Science",
+    "audio_status": "pending",
+    "en_script": "Welcome to History: Early Societies, Vedic Age & Karnataka. History studies the past using archaeological and literary sources. Learn about early humans, Karnataka's heritage, Vedic culture, and rise of Buddhism & Jainism. Key example: Ashoka's edicts found in Karnataka (like Maski) are key archaeological sources. Remember to avoid this mistake: Confusing prehistory (no written records) with history (written records exist).",
+    "kn_script": "ಇತಿಹಾಸ: ಆರಂಭಿಕ ಸಮಾಜ, ನಮ್ಮ ಕರ್ನಾಟಕ ಮತ್ತು ವೇದ ಕಾಲ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಇತಿಹಾಸವು ಪುರಾತತ್ವ ಮತ್ತು ಸಾಹಿತ್ಯ ಆಧಾರಗಳಿಂದ ಭೂತಕಾಲವನ್ನು ತಿಳಿಸುತ್ತದೆ. ಆರಂಭಿಕ ಮಾನವ, ಕರ್ನಾಟಕ, ವೇದ ಕಾಲ ಮತ್ತು ಹೊಸ ಧರ್ಮಗಳ ಉದಯವನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: ಕರ್ನಾಟಕದ ಮಸ್ಕಿಯಲ್ಲಿ ದೊರೆತ ಅಶೋಕನ ಶಾಸನಗಳು ಪ್ರಮುಖ ಪುರಾತತ್ವ ಆಧಾರಗಳಾಗಿವೆ. ಗಮನಿಸಿ: ಇತಿಹಾಸಪೂರ್ವ ಕಾಲ ಮತ್ತು ಇತಿಹಾಸ ಕಾಲವನ್ನು ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "target_en_file": "audio/en/c06_ss_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c06_ss_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c06_ss_ch02",
+    "class_id": "class_6",
+    "subject": "Social Science",
+    "audio_status": "pending",
+    "en_script": "Welcome to Civics & Geography: Constitution, Globe & Maps. The Constitution is the supreme law of India (came into force 26 Jan 1950). Globes model Earth; maps use scale, symbols, and directions. Key example: Physical maps show mountains and rivers, while political maps show states and capitals. Remember to avoid this mistake: Confusing Independence Day (15 Aug) with Republic Day (26 Jan).",
+    "kn_script": "ಪೌರನೀತಿ ಮತ್ತು ಭೂಗೋಳ: ನಮ್ಮ ಸಂವಿಧಾನ, ಗ್ಲೋಬ್ ಮತ್ತು ನಕ್ಷೆಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಭಾರತದ ಸಂವಿಧಾನವು 1950 ಜನವರಿ 26 ರಂದು ಜಾರಿಗೆ ಬಂದಿತು. ಗ್ಲೋಬ್ ಭೂಮಿಯ ಮಾದರಿ; ನಕ್ಷೆಗಳು ಅಳತೆ, ಸಂಕೇತ ಮತ್ತು ದಿಕ್ಕುಗಳನ್ನು ಬಳಸುತ್ತವೆ. ಉದಾಹರಣೆ: ಭೌತಿಕ ನಕ್ಷೆಗಳು ಪರ್ವತ-ನದಿಗಳನ್ನು, ರಾಜಕೀಯ ನಕ್ಷೆಗಳು ರಾಜ್ಯ-ರಾಜಧಾನಿಗಳನ್ನು ತೋರಿಸುತ್ತವೆ. ಗಮನಿಸಿ: ಸ್ವಾತಂತ್ರ್ಯ ದಿನ ಮತ್ತು ಗಣರಾಜ್ಯೋತ್ಸವದ ದಿನಾಂಕವನ್ನು ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "target_en_file": "audio/en/c06_ss_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c06_ss_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c06_eng_ch01",
+    "class_id": "class_6",
+    "subject": "English (TL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to Units 1-4: Vegetable Shop, Haldi, Birds & Charity. Build everyday English vocabulary, reading comprehension, kindness/charity values, and simple sentences. Key example: 'Save water, save life.' -> Water is precious for every living being. Remember to avoid this mistake: Forgetting question marks (?) at the end of questions.",
+    "kn_script": "ಘಟಕ 1-4: ತರಕಾರಿ ಅಂಗಡಿ, ಹಲ್ದಿ ಸಾಹಸ, ಪಕ್ಷಿಗಳು ಮತ್ತು ದಾನ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ದಿನನಿತ್ಯದ ಇಂಗ್ಲಿಷ್ ಪದಸಂಪತ್ತು, ಓದುವ ಕೌಶಲ್ಯ, ದಯೆ-ದಾನದ ಮೌಲ್ಯಗಳು ಮತ್ತು ಸರಳ ವಾಕ್ಯಗಳನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: 'ನೀರು ಉಳಿಸಿ, ಜೀವ ಉಳಿಸಿ.' ಗಮನಿಸಿ: ಪ್ರಶ್ನಾರ್ಥಕ ವಾಕ್ಯಗಳ ಕೊನೆಯಲ್ಲಿ '?' ಹಾಕಲು ಮರೆಯುವುದು.",
+    "target_en_file": "audio/en/c06_eng_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c06_eng_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c06_kan_ch01",
+    "class_id": "class_6",
+    "subject": "Kannada (FL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to ದೊಡ್ಡವರ ದಾರಿ, ಡಾ. ರಾಜ್‌ಕುಮಾರ್ ಮತ್ತು ಬೇಸಿಗೆ. ಹಿರಿಯರ ಆದರ್ಶ ಮಾರ್ಗ ('ದೊಡ್ಡವರ ದಾರಿ'), ವರನಟ ಡಾ. ರಾಜ್‌ಕುಮಾರ್ ಅವರ ಸರಳತೆ ಮತ್ತು ಕಲಾ ಸೇವೆ, ಹಾಗೂ ಬಿ.ಆರ್. ಲಕ್ಷ್ಮಣರಾವ್ ಅವರ 'ಬೇಸಿಗೆ' ಪದ್ಯ. Key example: ಡಾ. ರಾಜ್‌ಕುಮಾರ್ ಅವರು ತಮ್ಮ ಅಭಿಮಾನಿಗಳನ್ನು 'ಅಭಿಮಾನಿ ದೇವರುಗಳು' ಎಂದು ಕರೆಯುತ್ತಿದ್ದರು. Remember to avoid this mistake: ಪದಗಳ ಅರ್ಥ ಮತ್ತು ವಿರುದ್ಧ ಪದಗಳನ್ನು ತಪ್ಪಾಗಿ ಬರೆಯುವುದು.",
+    "kn_script": "ದೊಡ್ಡವರ ದಾರಿ, ಗಂಧರ್ವಸೇನ, ಡಾ. ರಾಜ್‌ಕುಮಾರ್ ಮತ್ತು ಬೇಸಿಗೆ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಹಿರಿಯರ ಆದರ್ಶ ಮಾರ್ಗ ('ದೊಡ್ಡವರ ದಾರಿ'), ವರನಟ ಡಾ. ರಾಜ್‌ಕುಮಾರ್ ಅವರ ಸರಳತೆ ಮತ್ತು ಕಲಾ ಸೇವೆ, ಹಾಗೂ ಬಿ.ಆರ್. ಲಕ್ಷ್ಮಣರಾವ್ ಅವರ 'ಬೇಸಿಗೆ' ಪದ್ಯ. ಉದಾಹರಣೆ: Dr. Rajkumar affectionately called his fans 'Abhimani Devarugalu'. ಗಮನಿಸಿ: Confusing synonyms and antonyms.",
+    "target_en_file": "audio/en/c06_kan_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c06_kan_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c06_hin_ch01",
+    "class_id": "class_6",
+    "subject": "Hindi (TL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to वर्णमाला, मात्राएँ, संयुक्ताक्षर और गिनती (1-20). Revise Hindi Swar (vowels अ-अः), Vyanjan (consonants क-ज्ञ), Matras (vowel signs), and counting 1 to 20 (एक से बीस). Key example: 15 in Hindi is 'पंद्रह' (Pandrah) and 20 is 'बीस' (Bees). Remember to avoid this mistake: Confusing छोटी इ की मात्रा (ि - left side) with बड़ी ई की मात्रा (ी - right side).",
+    "kn_script": "ಹಿಂದಿ ವರ್ಣಮಾಲೆ, ಮಾತ್ರೆಗಳು ಮತ್ತು ಎಣಿಕೆ (1-20) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಹಿಂದಿ ಸ್ವರಗಳು (अ-अः), ವ್ಯಂಜನಗಳು (क-ज्ञ), ಮಾತ್ರಾ ಚಿಹ್ನೆಗಳು ಮತ್ತು 1 ರಿಂದ 20 ರವರೆಗೆ ಹಿಂದಿ ಎಣಿಕೆ (एक से बीस) ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: 15 ಕ್ಕೆ ಹಿಂದಿಯಲ್ಲಿ 'पंद्रह' ಮತ್ತು 20 ಕ್ಕೆ 'बीस' ಎನ್ನುತ್ತಾರೆ. ಗಮನಿಸಿ: ಚಿಕ್ಕ 'ಇ' ಮಾತ್ರೆ (ि) ಮತ್ತು ದೊಡ್ಡ 'ಈ' ಮಾತ್ರೆ (ी) ನಡುವೆ ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "target_en_file": "audio/en/c06_hin_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c06_hin_ch01_summary.mp3"
+  }
+]

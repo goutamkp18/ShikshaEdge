@@ -33,3 +33,20 @@ build/
 *.log
 *.pyc
 __pycache__/
+
+# Curriculum PDFs and temporary local extraction/render artifacts (STRICTLY PRIVATE)
+/android-app/curriculum/
+**/curriculum/
+*.pdf
+tmp_extract/
+tmp_renders/
+extracted_curriculum/
+bundle_staging/
+
+# Environment variables and API credentials
+.env
+.env.*
+*.key
+*.pem
+credentials.json
+secrets/

@@ -10,6 +10,8 @@ import '../../repositories/student_repository.dart';
 import '../../services/adaptive_learning/adaptive_quiz_service.dart';
 import '../../services/adaptive_learning/bkt_engine.dart';
 import '../../services/audio/audio_service.dart';
+import '../../services/bundles/bundle_manager_service.dart';
+import '../../services/classroom/classroom_service.dart';
 import '../../services/connectivity/connectivity_service.dart';
 import '../../services/synchronization/sync_service.dart';
 
@@ -53,6 +55,26 @@ final audioServiceProvider = Provider<AudioService>((ref) {
   ref.onDispose(() => service.dispose());
   return service;
 });
+
+final bundleManagerServiceProvider = Provider<BundleManagerService>((ref) {
+  return BundleManagerService(
+    dbHelper: ref.watch(databaseHelperProvider),
+    connectivity: ref.watch(connectivityServiceProvider),
+    syncService: ref.watch(syncServiceProvider),
+  );
+});
+
+final classroomServiceProvider = Provider<ClassroomService>((ref) {
+  return ClassroomService(
+    studentRepo: ref.watch(studentRepositoryProvider),
+    connectivity: ref.watch(connectivityServiceProvider),
+    syncService: ref.watch(syncServiceProvider),
+  );
+});
+
+/// Currently viewed curriculum class (Exploration vs My Class).
+/// Never modifies student.classId (authoritative primary_class_id).
+final activeViewClassIdProvider = StateProvider<String?>((ref) => null);
 
 // Active Student State
 class ActiveStudentNotifier extends StateNotifier<AsyncValue<Student?>> {

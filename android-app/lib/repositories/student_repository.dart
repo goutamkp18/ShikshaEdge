@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 import '../core/config/app_config.dart';
 import '../core/database/database_helper.dart';
@@ -57,47 +58,57 @@ class StudentRepository {
   }
 
   Future<Student> createStudent({
+    String? id,
     required String name,
     required String classId,
     required String preferredLanguage,
     required String avatarId,
     String? classroomCode,
+    String? classroomId,
+    String? classroomName,
+    String? classroomSection,
+    bool skipProfileQueue = false,
   }) async {
     final db = await _dbHelper.database;
     final now = DateTime.now();
     final student = Student(
-      id: _uuid.v4(),
+      id: id ?? _uuid.v4(),
       name: name.trim(),
       classId: classId,
       preferredLanguage: preferredLanguage,
       avatarId: avatarId,
       classroomCode: classroomCode?.trim().isNotEmpty == true ? classroomCode!.trim() : null,
+      classroomId: classroomId,
+      classroomName: classroomName,
+      classroomSection: classroomSection,
       createdAt: now,
       lastActiveAt: now,
     );
 
-    await db.insert('students', student.toMap());
+    await db.insert('students', student.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
     await setActiveStudent(student.id);
 
     // Save language preference
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(AppConfig.keyLanguage, preferredLanguage);
 
-    // Enqueue student profile for cloud synchronization
-    await db.insert('sync_queue', {
-      'id': _uuid.v4(),
-      'entity_type': 'student_profile',
-      'entity_id': student.id,
-      'payload_json': json.encode(student.toMap()),
-      'created_at': now.toIso8601String(),
-      'retry_count': 0,
-      'status': 'pending',
-    });
+    if (!skipProfileQueue) {
+      // Enqueue student profile for cloud synchronization
+      await db.insert('sync_queue', {
+        'id': _uuid.v4(),
+        'entity_type': 'student_profile',
+        'entity_id': student.id,
+        'payload_json': json.encode(student.toMap()),
+        'created_at': now.toIso8601String(),
+        'retry_count': 0,
+        'status': 'pending',
+      });
+    }
 
     return student;
   }
 
-  Future<void> updateStudent(Student student) async {
+  Future<void> updateStudent(Student student, {bool skipProfileQueue = false}) async {
     final db = await _dbHelper.database;
     await db.update(
       'students',
@@ -106,15 +117,17 @@ class StudentRepository {
       whereArgs: [student.id],
     );
 
-    // Enqueue profile update for cloud synchronization
-    await db.insert('sync_queue', {
-      'id': _uuid.v4(),
-      'entity_type': 'student_profile',
-      'entity_id': student.id,
-      'payload_json': json.encode(student.toMap()),
-      'created_at': DateTime.now().toIso8601String(),
-      'retry_count': 0,
-      'status': 'pending',
-    });
+    if (!skipProfileQueue) {
+      // Enqueue profile update for cloud synchronization
+      await db.insert('sync_queue', {
+        'id': _uuid.v4(),
+        'entity_type': 'student_profile',
+        'entity_id': student.id,
+        'payload_json': json.encode(student.toMap()),
+        'created_at': DateTime.now().toIso8601String(),
+        'retry_count': 0,
+        'status': 'pending',
+      });
+    }
   }
 }

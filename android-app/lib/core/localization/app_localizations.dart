@@ -208,6 +208,10 @@ class AppLocalizations {
 
   String translate(String key) {
     final lang = locale.languageCode;
+    return translateFor(key, lang);
+  }
+
+  String translateFor(String key, String lang) {
     return _localizedValues[lang]?[key] ?? _localizedValues['en']?[key] ?? key;
   }
 }

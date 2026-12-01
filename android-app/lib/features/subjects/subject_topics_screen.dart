@@ -152,11 +152,23 @@ class SubjectTopicsScreen extends ConsumerWidget {
                               padding: const EdgeInsets.symmetric(horizontal: 10),
                             ),
                             onPressed: () {
-                              _openFirstLessonForTopic(context, ref, topic.id);
+                              if (topic.revisionPage != null && topic.revisionPage!.isNotEmpty) {
+                                context.push('/revision', extra: {
+                                  'classId': subject?.classId ?? 'class_6',
+                                  'topicId': topic.id,
+                                  'revisionPage': topic.revisionPage,
+                                  'title': title,
+                                });
+                              } else {
+                                _openFirstLessonForTopic(context, ref, topic.id);
+                              }
                             },
-                            icon: const Icon(Icons.menu_book_rounded, size: 18),
+                            icon: Icon(
+                              topic.revisionPage != null ? Icons.auto_awesome_rounded : Icons.menu_book_rounded,
+                              size: 18,
+                            ),
                             label: Text(
-                              loc.translate('read_lesson'),
+                              topic.revisionPage != null ? 'Interactive Revision' : loc.translate('read_lesson'),
                               style: const TextStyle(fontSize: 13),
                             ),
                           ),

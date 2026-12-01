@@ -96,7 +96,8 @@ class HomeDashboardScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${student.classId.toUpperCase().replaceAll('_', ' ')} • ${_getLanguageLabel(student.preferredLanguage)}',
+                                    '${student.classId.toUpperCase().replaceAll('_', ' ')} • ${_getLanguageLabel(student.preferredLanguage)}'
+                                    '${student.classroomCode != null && student.classroomCode!.isNotEmpty ? ' • ${student.classroomCode}' : ''}',
                                     style: const TextStyle(
                                       fontSize: 13,
                                       color: AppColors.secondaryText,
@@ -110,7 +111,41 @@ class HomeDashboardScreen extends ConsumerWidget {
                             _buildSyncBadge(syncResult),
                           ],
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 16),
+
+                        if (student.classroomCode == null || student.classroomCode!.trim().isEmpty) ...[
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFFBEB),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFFF59E0B)),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.class_rounded, color: Color(0xFFD97706)),
+                                const SizedBox(width: 10),
+                                const Expanded(
+                                  child: Text(
+                                    'Join your school classroom to sync academic progress with your teacher. Local data stays safe.',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF92400E)),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFD97706),
+                                    minimumSize: const Size(0, 34),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  ),
+                                  onPressed: () => _showJoinClassroomDialog(context, ref, student),
+                                  child: const Text('Join', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
 
                         // Continue Learning Hero Card
                         _buildContinueLearningCard(context, loc, student),
@@ -232,6 +267,18 @@ class HomeDashboardScreen extends ConsumerWidget {
           icon = Icons.error_outline_rounded;
           text = 'Sync Error';
           break;
+        case SyncStatus.partial:
+          bg = const Color(0xFFFFFBEB);
+          fg = AppColors.warmYellow;
+          icon = Icons.sync_problem_rounded;
+          text = 'Partial (${sync.pendingCount})';
+          break;
+        case SyncStatus.enrollmentRequired:
+          bg = const Color(0xFFFFFBEB);
+          fg = const Color(0xFFD97706);
+          icon = Icons.class_rounded;
+          text = 'Join Class';
+          break;
         case SyncStatus.unconfigured:
           bg = const Color(0xFFF8FAFC);
           fg = AppColors.secondaryText;
@@ -253,15 +300,102 @@ class HomeDashboardScreen extends ConsumerWidget {
         children: [
           Icon(icon, size: 14, color: fg),
           const SizedBox(width: 5),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: fg,
+            Text(
+              text,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
             ),
+          ],
+        ),
+      );
+    }
+
+  Future<void> _showJoinClassroomDialog(
+    BuildContext context,
+    WidgetRef ref,
+    Student student,
+  ) async {
+    final codeController = TextEditingController();
+    String? errorMsg;
+    bool isSubmitting = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Join School Classroom', style: TextStyle(fontWeight: FontWeight.w800)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Enter the classroom code from your teacher. Your local progress and mastery will be preserved.',
+                style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: codeController,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                  labelText: 'Classroom Code',
+                  hintText: 'e.g. CLS06A',
+                  prefixIcon: Icon(Icons.vpn_key_rounded),
+                ),
+              ),
+              if (errorMsg != null) ...[
+                const SizedBox(height: 8),
+                Text(errorMsg!, style: const TextStyle(fontSize: 12, color: AppColors.errorRed)),
+              ],
+            ],
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      final code = codeController.text.trim();
+                      if (code.isEmpty) {
+                        setDialogState(() => errorMsg = 'Please enter a classroom code.');
+                        return;
+                      }
+                      setDialogState(() {
+                        isSubmitting = true;
+                        errorMsg = null;
+                      });
+                      try {
+                        final updated = await ref
+                            .read(classroomServiceProvider)
+                            .joinClassroomForExistingStudent(student: student, rawCode: code);
+                        await ref.read(activeStudentProvider.notifier).refresh();
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Joined ${updated.classroomName ?? updated.classroomCode}!'),
+                              backgroundColor: AppColors.successGreen,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() {
+                          isSubmitting = false;
+                          errorMsg = e.toString().replaceFirst('Exception: ', '');
+                        });
+                      }
+                    },
+              child: isSubmitting
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Join Classroom'),
+            ),
+          ],
+        ),
       ),
     );
   }

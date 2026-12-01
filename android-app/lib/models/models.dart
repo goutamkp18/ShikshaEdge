@@ -7,6 +7,9 @@ class Student {
   final String preferredLanguage; // 'en', 'kn', 'hi'
   final String avatarId;
   final String? classroomCode;
+  final String? classroomId;
+  final String? classroomName;
+  final String? classroomSection;
   final DateTime createdAt;
   final DateTime lastActiveAt;
 
@@ -17,6 +20,9 @@ class Student {
     required this.preferredLanguage,
     required this.avatarId,
     this.classroomCode,
+    this.classroomId,
+    this.classroomName,
+    this.classroomSection,
     required this.createdAt,
     required this.lastActiveAt,
   });
@@ -29,6 +35,9 @@ class Student {
       'preferred_language': preferredLanguage,
       'avatar_id': avatarId,
       'classroom_code': classroomCode,
+      'classroom_id': classroomId,
+      'classroom_name': classroomName,
+      'classroom_section': classroomSection,
       'created_at': createdAt.toIso8601String(),
       'last_active_at': lastActiveAt.toIso8601String(),
     };
@@ -42,6 +51,9 @@ class Student {
       preferredLanguage: map['preferred_language'] as String,
       avatarId: map['avatar_id'] as String,
       classroomCode: map['classroom_code'] as String?,
+      classroomId: map['classroom_id'] as String?,
+      classroomName: map['classroom_name'] as String?,
+      classroomSection: map['classroom_section'] as String?,
       createdAt: DateTime.parse(map['created_at'] as String),
       lastActiveAt: DateTime.parse(map['last_active_at'] as String),
     );
@@ -53,6 +65,9 @@ class Student {
     String? preferredLanguage,
     String? avatarId,
     String? classroomCode,
+    String? classroomId,
+    String? classroomName,
+    String? classroomSection,
     DateTime? lastActiveAt,
   }) {
     return Student(
@@ -62,6 +77,9 @@ class Student {
       preferredLanguage: preferredLanguage ?? this.preferredLanguage,
       avatarId: avatarId ?? this.avatarId,
       classroomCode: classroomCode ?? this.classroomCode,
+      classroomId: classroomId ?? this.classroomId,
+      classroomName: classroomName ?? this.classroomName,
+      classroomSection: classroomSection ?? this.classroomSection,
       createdAt: createdAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
     );
@@ -120,6 +138,7 @@ class Topic {
   final String description;
   final String descriptionKn;
   final int orderIndex;
+  final String? revisionPage;
 
   Topic({
     required this.id,
@@ -129,6 +148,7 @@ class Topic {
     required this.description,
     required this.descriptionKn,
     required this.orderIndex,
+    this.revisionPage,
   });
 
   Map<String, dynamic> toMap() {
@@ -140,6 +160,7 @@ class Topic {
       'description': description,
       'description_kn': descriptionKn,
       'order_index': orderIndex,
+      'revision_page': revisionPage,
     };
   }
 
@@ -152,6 +173,7 @@ class Topic {
       description: (map['description'] as String?) ?? '',
       descriptionKn: (map['description_kn'] as String?) ?? '',
       orderIndex: (map['order_index'] as num).toInt(),
+      revisionPage: map['revision_page'] as String?,
     );
   }
 }
@@ -249,6 +271,7 @@ class QuestionOption {
   final String questionId;
   final String optionText;
   final String optionTextKn;
+  final String? optionTextHi;
   final bool isCorrect;
   final int orderIndex;
 
@@ -257,9 +280,16 @@ class QuestionOption {
     required this.questionId,
     required this.optionText,
     required this.optionTextKn,
+    this.optionTextHi,
     required this.isCorrect,
     required this.orderIndex,
   });
+
+  String localizedText(String lang) {
+    if (lang == 'kn') return optionTextKn;
+    if (lang == 'hi') return (optionTextHi != null && optionTextHi!.isNotEmpty) ? optionTextHi! : optionText;
+    return optionText;
+  }
 
   Map<String, dynamic> toMap() {
     return {
@@ -267,6 +297,7 @@ class QuestionOption {
       'question_id': questionId,
       'option_text': optionText,
       'option_text_kn': optionTextKn,
+      'option_text_hi': optionTextHi,
       'is_correct': isCorrect ? 1 : 0,
       'order_index': orderIndex,
     };
@@ -278,6 +309,7 @@ class QuestionOption {
       questionId: map['question_id'] as String,
       optionText: map['option_text'] as String,
       optionTextKn: map['option_text_kn'] as String,
+      optionTextHi: map['option_text_hi'] as String?,
       isCorrect: (map['is_correct'] as int) == 1,
       orderIndex: (map['order_index'] as num).toInt(),
     );
@@ -291,12 +323,15 @@ class Question {
   final String difficulty; // 'easy', 'medium', 'hard'
   final String questionText;
   final String questionTextKn;
+  final String? questionTextHi;
   final String? illustrationType;
   final String? illustrationData;
   final String explanation;
   final String explanationKn;
+  final String? explanationHi;
   final String hint;
   final String hintKn;
+  final String? hintHi;
   final String? audioEnPath;
   final String? audioKnPath;
   final List<QuestionOption> options;
@@ -308,16 +343,42 @@ class Question {
     required this.difficulty,
     required this.questionText,
     required this.questionTextKn,
+    this.questionTextHi,
     this.illustrationType,
     this.illustrationData,
     required this.explanation,
     required this.explanationKn,
+    this.explanationHi,
     required this.hint,
     required this.hintKn,
+    this.hintHi,
     this.audioEnPath,
     this.audioKnPath,
     this.options = const [],
   });
+
+  bool hasTranslation(String lang) {
+    if (lang == 'hi') return questionTextHi != null && questionTextHi!.isNotEmpty;
+    return true;
+  }
+
+  String localizedQuestion(String lang) {
+    if (lang == 'kn') return questionTextKn;
+    if (lang == 'hi' && questionTextHi != null && questionTextHi!.isNotEmpty) return questionTextHi!;
+    return questionText;
+  }
+
+  String localizedHint(String lang) {
+    if (lang == 'kn') return hintKn;
+    if (lang == 'hi' && hintHi != null && hintHi!.isNotEmpty) return hintHi!;
+    return hint;
+  }
+
+  String localizedExplanation(String lang) {
+    if (lang == 'kn') return explanationKn;
+    if (lang == 'hi' && explanationHi != null && explanationHi!.isNotEmpty) return explanationHi!;
+    return explanation;
+  }
 
   Map<String, dynamic> toMap() {
     return {
@@ -327,12 +388,15 @@ class Question {
       'difficulty': difficulty,
       'question_text': questionText,
       'question_text_kn': questionTextKn,
+      'question_text_hi': questionTextHi,
       'illustration_type': illustrationType,
       'illustration_data': illustrationData,
       'explanation': explanation,
       'explanation_kn': explanationKn,
+      'explanation_hi': explanationHi,
       'hint': hint,
       'hint_kn': hintKn,
+      'hint_hi': hintHi,
       'audio_en_path': audioEnPath,
       'audio_kn_path': audioKnPath,
     };
@@ -346,12 +410,15 @@ class Question {
       difficulty: map['difficulty'] as String,
       questionText: map['question_text'] as String,
       questionTextKn: map['question_text_kn'] as String,
+      questionTextHi: map['question_text_hi'] as String?,
       illustrationType: map['illustration_type'] as String?,
       illustrationData: map['illustration_data'] as String?,
       explanation: map['explanation'] as String,
       explanationKn: map['explanation_kn'] as String,
+      explanationHi: map['explanation_hi'] as String?,
       hint: map['hint'] as String,
       hintKn: map['hint_kn'] as String,
+      hintHi: map['hint_hi'] as String?,
       audioEnPath: map['audio_en_path'] as String?,
       audioKnPath: map['audio_kn_path'] as String?,
       options: options,
@@ -372,6 +439,7 @@ class Attempt {
   final double masteryAfter;
   final DateTime answeredAt;
   final DateTime createdAt;
+  final String? contentClassId;
 
   Attempt({
     required this.id,
@@ -386,6 +454,7 @@ class Attempt {
     required this.masteryAfter,
     required this.answeredAt,
     required this.createdAt,
+    this.contentClassId,
   });
 
   Map<String, dynamic> toMap() {
@@ -402,6 +471,7 @@ class Attempt {
       'mastery_after': masteryAfter,
       'answered_at': answeredAt.toIso8601String(),
       'created_at': createdAt.toIso8601String(),
+      'content_class_id': contentClassId,
     };
   }
 
@@ -419,6 +489,7 @@ class Attempt {
       masteryAfter: (map['mastery_after'] as num).toDouble(),
       answeredAt: DateTime.parse(map['answered_at'] as String),
       createdAt: DateTime.parse(map['created_at'] as String),
+      contentClassId: map['content_class_id'] as String?,
     );
   }
 }

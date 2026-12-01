@@ -9,6 +9,7 @@ import '../../features/onboarding/splash_screen.dart';
 import '../../features/progress/progress_dashboard_screen.dart';
 import '../../features/quiz/adaptive_quiz_screen.dart';
 import '../../features/quiz/quiz_results_screen.dart';
+import '../../features/revision/revision_viewer_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/student_profile/registration_screen.dart';
 import '../../features/subjects/subject_topics_screen.dart';
@@ -135,6 +136,19 @@ final GoRouter appRouter = GoRouter(
       path: '/content-packs',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const ContentPacksScreen(),
+    ),
+    GoRoute(
+      path: '/revision',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        return RevisionViewerScreen(
+          classId: (extra['classId'] as String?) ?? 'class_6',
+          topicId: (extra['topicId'] as String?) ?? '',
+          revisionPage: (extra['revisionPage'] as String?) ?? '',
+          title: (extra['title'] as String?) ?? 'Revision',
+        );
+      },
     ),
   ],
 );

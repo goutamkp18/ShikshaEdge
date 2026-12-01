@@ -1,0 +1,122 @@
+[
+  {
+    "chapter_id": "c05_math_ch01",
+    "class_id": "class_5",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to 5-Digit Numbers, Addition & Subtraction. 5-digit numbers range from 10,000 to 99,999 using Ten-Thousands place. Key example: 34,562 = 30,000 + 4,000 + 500 + 60 + 2. Remember to avoid this mistake: Misplacing commas in the Indian system (10,000 not 100,00).",
+    "kn_script": "5-ಅಂಕಿಯ ಸಂಖ್ಯೆಗಳು, ಸಂಕಲನ ಮತ್ತು ವ್ಯವಕಲನ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. 5-ಅಂಕಿಯ ಸಂಖ್ಯೆಗಳು ಹತ್ತು ಸಾವಿರ ಸ್ಥಾನವನ್ನು ಬಳಸಿ 10,000 ರಿಂದ 99,999 ರವರೆಗೆ ಇರುತ್ತವೆ. ಉದಾಹರಣೆ: 34,562 = 30,000 + 4,000 + 500 + 60 + 2. ಗಮನಿಸಿ: ಭಾರತೀಯ ಸಂಖ್ಯಾ ಪದ್ಧತಿಯಲ್ಲಿ ಕಾಮಾ (,) ತಪ್ಪಾಗಿ ಹಾಕುವುದು.",
+    "target_en_file": "audio/en/c05_math_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c05_math_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c05_math_ch02",
+    "class_id": "class_5",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Factors and Multiples. A factor divides a number exactly with 0 remainder. A multiple is obtained by multiplying a number by 1, 2, 3... Key example: 6 is a factor of 18 because 18 ÷ 6 = 3 (remainder 0). Remember to avoid this mistake: Confusing factors (finite, <= number) with multiples (infinite, >= number).",
+    "kn_script": "ಅಪವರ್ತನಗಳು ಮತ್ತು ಅಪವರ್ತ್ಯಗಳು (Factors & Multiples) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಅಪವರ್ತನವು ಸಂಖ್ಯೆಯನ್ನು ಶೇಷವಿಲ್ಲದೆ ಭಾಗಿಸುತ್ತದೆ. ಅಪವರ್ತ್ಯವು ಸಂಖ್ಯೆಯನ್ನು 1, 2, 3... ರಿಂದ ಗುಣಿಸಿದಾಗ ಸಿಗುತ್ತದೆ. ಉದಾಹರಣೆ: 18 ÷ 6 = 3 (ಶೇಷ 0) ಆದ್ದರಿಂದ 6 ಎಂಬುದು 18 ರ ಅಪವರ್ತನವಾಗಿದೆ. ಗಮನಿಸಿ: ಅಪವರ್ತನ ಮತ್ತು ಅಪವರ್ತ್ಯಗಳ ನಡುವೆ ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "target_en_file": "audio/en/c05_math_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c05_math_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c05_math_ch03",
+    "class_id": "class_5",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Fractions (Comparison & Equivalence). Equivalent fractions have the same value (1/2 = 2/4 = 3/6). Like fractions have the same denominator. Key example: 2/5 + 1/5 = (2+1)/5 = 3/5. Remember to avoid this mistake: Adding denominators together: 1/5 + 2/5 is 3/5, NOT 3/10.",
+    "kn_script": "ಭಿನ್ನರಾಶಿಗಳು (Fractions) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಸಮಾನ ಭಿನ್ನರಾಶಿಗಳು ಒಂದೇ ಮೌಲ್ಯ ಹೊಂದಿರುತ್ತವೆ (1/2 = 2/4 = 3/6). ಸಜಾತೀಯ ಭಿನ್ನರಾಶಿಗಳಿಗೆ ಒಂದೇ ಛೇದವಿರುತ್ತದೆ. ಉದಾಹರಣೆ: 2/5 + 1/5 = (2+1)/5 = 3/5. ಗಮನಿಸಿ: ಛೇದಗಳನ್ನು ಕೂಡುವುದು: 1/5 + 2/5 = 3/5, 3/10 ಅಲ್ಲ.",
+    "target_en_file": "audio/en/c05_math_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c05_math_ch03_summary.mp3"
+  },
+  {
+    "chapter_id": "c05_math_ch04",
+    "class_id": "class_5",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Angles & Circles. Angles are measured in degrees (°): Right angle = 90°, Acute < 90°, Obtuse > 90° and < 180°. Key example: At 3 o'clock, clock hands form a 90° right angle. Remember to avoid this mistake: Reading the wrong scale on a protractor.",
+    "kn_script": "ಕೋನಗಳು ಮತ್ತು ವೃತ್ತಗಳು (Angles & Circles) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಕೋನಗಳನ್ನು ಡಿಗ್ರಿಗಳಲ್ಲಿ (°) ಅಳೆಯುತ್ತಾರೆ: ಲಂಬಕೋನ = 90°, ಲಘುಕೋನ < 90°, ವಿಶಾಲಕೋನ > 90° ಮತ್ತು < 180°. ಉದಾಹರಣೆ: 3 ಗಂಟೆಗೆ ಗಡಿಯಾರದ ಮುಳ್ಳುಗಳು 90° ಲಂಬಕೋನವನ್ನು ಉಂಟುಮಾಡುತ್ತವೆ. ಗಮನಿಸಿ: ಕೋನಮಾಪಕದಲ್ಲಿ ತಪ್ಪು ಸ್ಕೇಲ್ ಓದುವುದು.",
+    "target_en_file": "audio/en/c05_math_ch04_summary.mp3",
+    "target_kn_file": "audio/kn/c05_math_ch04_summary.mp3"
+  },
+  {
+    "chapter_id": "c05_math_ch05",
+    "class_id": "class_5",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Length, Perimeter, Area & Data Handling. Convert length units (1 km = 1000 m, 1 m = 100 cm), compute perimeter/area, and interpret bar graphs. Key example: 3 km = 3 × 1000 = 3,000 m. Remember to avoid this mistake: Multiplying length and breadth to find perimeter instead of adding.",
+    "kn_script": "ಉದ್ದ, ಸುತ್ತಳತೆ, ವಿಸ್ತೀರ್ಣ ಮತ್ತು ಅಂಕಿ ಅಂಶಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಉದ್ದದ ಘಟಕ ಪರಿವರ್ತನೆ (1 ಕಿ.ಮೀ = 1000 ಮೀ), ಸುತ್ತಳತೆ/ವಿಸ್ತೀರ್ಣ ಮತ್ತು ಸ್ತಂಭ ನಕ್ಷೆಗಳನ್ನು ಓದುವುದನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: 3 ಕಿ.ಮೀ = 3 × 1000 = 3,000 ಮೀ. ಗಮನಿಸಿ: ಸುತ್ತಳತೆಗೆ ಉದ್ದ ಮತ್ತು ಅಗಲವನ್ನು ಗುಣಿಸುವುದು.",
+    "target_en_file": "audio/en/c05_math_ch05_summary.mp3",
+    "target_kn_file": "audio/kn/c05_math_ch05_summary.mp3"
+  },
+  {
+    "chapter_id": "c05_evs_ch01",
+    "class_id": "class_5",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to Living World & Natural Resources. Living things breathe, grow, eat, and reproduce. Renewable resources (sun, wind) refill naturally; non-renewable (coal, petrol) are limited. Key example: Solar panels use sunlight, a clean renewable resource. Remember to avoid this mistake: Thinking plants do not breathe because they don't move.",
+    "kn_script": "ಜೀವ ಪ್ರಪಂಚ ಮತ್ತು ನೈಸರ್ಗಿಕ ಸಂಪನ್ಮೂಲಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಜೀವಿಗಳು ಉಸಿರಾಡುತ್ತವೆ, ಬೆಳೆಯುತ್ತವೆ ಮತ್ತು ಸಂತಾನೋತ್ಪತ್ತಿ ಮಾಡುತ್ತವೆ. ಸೌರ, ಗಾಳಿ ನವೀಕರಿಸಬಹುದಾದ ಸಂಪನ್ಮೂಲಗಳು; ಕಲ್ಲಿದ್ದಲು, ಪೆಟ್ರೋಲ್ ಸೀಮಿತ. ಉದಾಹರಣೆ: ಸೌರ ಫಲಕಗಳು ಸ್ವಚ್ಛ ನವೀಕರಿಸಬಹುದಾದ ಸೂರ್ಯನ ಶಕ್ತಿಯನ್ನು ಬಳಸುತ್ತವೆ. ಗಮನಿಸಿ: ಸಸ್ಯಗಳು ಚಲಿಸುವುದಿಲ್ಲವಾದ್ದರಿಂದ ಉಸಿರಾಡುವುದಿಲ್ಲ ಎಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c05_evs_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c05_evs_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c05_evs_ch02",
+    "class_id": "class_5",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to Family, Community & Games. Nuclear and joint families care for members. Community helpers and traditional team games build cooperation and health. Key example: Kabaddi and Kho-Kho are traditional Indian team games. Remember to avoid this mistake: Thinking winning is more important than playing fairly.",
+    "kn_script": "ಕುಟುಂಬ, ಸಮುದಾಯ ಮತ್ತು ಸಮುದಾಯ ಕ್ರೀಡೆಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ವಿಭಕ್ತ ಮತ್ತು ಅವಿಭಕ್ತ ಕುಟುಂಬಗಳು ಪರಸ್ಪರ ಕಾಳಜಿ ವಹಿಸುತ್ತವೆ. ಸಮುದಾಯ ಮತ್ತು ಕ್ರೀಡೆಗಳು ಸಹಕಾರ ಹಾಗೂ ಆರೋಗ್ಯವನ್ನು ಬೆಳೆಸುತ್ತವೆ. ಉದಾಹರಣೆ: ಕಬಡ್ಡಿ ಮತ್ತು ಖೋ-ಖೋ ಭಾರತದ ಸಾಂಪ್ರದಾಯಿಕ ತಂಡದ ಆಟಗಳು. ಗಮನಿಸಿ: ನ್ಯಾಯಯುತ ಆಟಕ್ಕಿಂತ ಗೆಲುವು ಮಾತ್ರ ಮುಖ್ಯ ಎಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c05_evs_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c05_evs_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c05_evs_ch03",
+    "class_id": "class_5",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to Air, Water & Agriculture. Air contains nitrogen (78%), oxygen (21%), and other gases. Agriculture feeds everyone through soil prep, sowing, irrigation, and harvesting. Key example: Drip irrigation delivers water drop by drop to plant roots, saving water. Remember to avoid this mistake: Thinking oxygen is the largest gas in air (Nitrogen is 78%).",
+    "kn_script": "ವಾಯು, ನೀರು ಮತ್ತು ಕೃಷಿ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಗಾಳಿಯಲ್ಲಿ ನೈಟ್ರೋಜನ್ (78%), ಆಮ್ಲಜನಕ (21%) ಮತ್ತು ಇತರ ಅನಿಲಗಳಿವೆ. ಕೃಷಿಯು ಮಣ್ಣು ಹದಗೊಳಿಸುವುದರಿಂದ ಕೊಯ್ಲಿನವರೆಗೆ ಆಹಾರ ನೀಡುತ್ತದೆ. ಉದಾಹರಣೆ: ಹನಿ ನೀರಾವರಿ ಸಸ್ಯದ ಬೇರುಗಳಿಗೆ ನೇರವಾಗಿ ನೀರು ನೀಡಿ ನೀರನ್ನು ಉಳಿಸುತ್ತದೆ. ಗಮನಿಸಿ: ಗಾಳಿಯಲ್ಲಿ ಆಮ್ಲಜನಕ ಅತಿ ಹೆಚ್ಚು ಇದೆ ಎಂದು ಭಾವಿಸುವುದು (ನೈಟ್ರೋಜನ್ 78%).",
+    "target_en_file": "audio/en/c05_evs_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c05_evs_ch03_summary.mp3"
+  },
+  {
+    "chapter_id": "c05_eng_ch01",
+    "class_id": "class_5",
+    "subject": "English (SL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to Love for Animals & True Friendship. Practice kindness to animals, naming words (nouns), and simple present tense forms. Key example: 'An elephant is a gentle giant.' -> 'elephant' is a noun, 'gentle' is an adjective. Remember to avoid this mistake: Forgetting -s on the verb with he/she/it in simple present.",
+    "kn_script": "ಘಟಕ 1 & 2: ಪ್ರಾಣಿ ಪ್ರೇಮ ಮತ್ತು ನಿಜವಾದ ಸ್ನೇಹ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಪ್ರಾಣಿಗಳ ಮೇಲಿನ ದಯೆ, ನಾಮಪದಗಳು ಮತ್ತು ಸರಳ ವರ್ತಮಾನ ಕಾಲವನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: 'ಆನೆ ಒಂದು ಸೌಮ್ಯ ದೈತ್ಯ ಪ್ರಾಣಿ.' ಗಮನಿಸಿ: He/She/It ಜೊತೆ ಕ್ರಿಯಾಪದಕ್ಕೆ -s ಸೇರಿಸಲು ಮರೆಯುವುದು.",
+    "target_en_file": "audio/en/c05_eng_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c05_eng_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c05_eng_ch02",
+    "class_id": "class_5",
+    "subject": "English (SL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to The Child Who Saved the Forest & The Boss Who Cares. Understand forest conservation, respect for workers, and simple past tense verbs. Key example: 'The villagers hugged the trees to save the forest.' Remember to avoid this mistake: Mixing present and past tense in the same sentence.",
+    "kn_script": "ಘಟಕ 3 & 4: ಕಾಡನ್ನು ಉಳಿಸಿದ ಬಾಲಕಿ ಮತ್ತು ಕಾಳಜಿಯುಳ್ಳ ನಾಯಕ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಅರಣ್ಯ ಸಂರಕ್ಷಣೆ, ಶ್ರಮಿಕರಿಗೆ ಗೌರವ ಮತ್ತು ಸರಳ ಭೂತಕಾಲದ ಕ್ರಿಯಾಪದಗಳನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: 'ಗ್ರಾಮಸ್ಥರು ಕಾಡನ್ನು ಉಳಿಸಲು ಮರಗಳನ್ನು ಅಪ್ಪಿಕೊಂಡರು.' ಗಮನಿಸಿ: ಒಂದೇ ವಾಕ್ಯದಲ್ಲಿ ವರ್ತಮಾನ ಮತ್ತು ಭೂತಕಾಲವನ್ನು ಬೆರೆಸುವುದು.",
+    "target_en_file": "audio/en/c05_eng_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c05_eng_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c05_kan_ch01",
+    "class_id": "class_5",
+    "subject": "Kannada (FL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to ಒಟ್ಟಿಗೆ ಬಾಳುವ ಆನಂದ ಮತ್ತು ನದಿಯ ಅಳಲು. 'ಒಗ್ಗಟ್ಟಿನಲ್ಲಿ ಬಲವಿದೆ' ಎಂಬ ಜನಪದ ಕಥೆಯ ನೀತಿ ಹಾಗೂ ನದಿಗಳನ್ನು ಕಲುಷಿತಗೊಳಿಸಬಾರದು ಎಂಬ ಪರಿಸರ ಜಾಗೃತಿ ('ನದಿಯ ಅಳಲು'). Key example: ಅಮ್ಮನ ಮರ ಮತ್ತು ಅಮ್ಮನ ಕಲ್ಲು ಒಟ್ಟಿಗೆ ಇದ್ದಾಗ ಸುಖವಾಗಿದ್ದವು. Remember to avoid this mistake: ನದಿಗಳ ಮಾಲಿನ್ಯಕ್ಕೆ ಮನುಷ್ಯರೇ ಕಾರಣ ಎಂಬುದನ್ನು ಮರೆಯುವುದು.",
+    "kn_script": "ಒಟ್ಟಿಗೆ ಬಾಳುವ ಆನಂದ ಮತ್ತು ನದಿಯ ಅಳಲು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. 'ಒಗ್ಗಟ್ಟಿನಲ್ಲಿ ಬಲವಿದೆ' ಎಂಬ ಜನಪದ ಕಥೆಯ ನೀತಿ ಹಾಗೂ ನದಿಗಳನ್ನು ಕಲುಷಿತಗೊಳಿಸಬಾರದು ಎಂಬ ಪರಿಸರ ಜಾಗೃತಿ ('ನದಿಯ ಅಳಲು'). ಉದಾಹರಣೆ: The tree and stone lived happily together in unity. ಗಮನಿಸಿ: Forgetting human responsibility in river pollution.",
+    "target_en_file": "audio/en/c05_kan_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c05_kan_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c05_kan_ch02",
+    "class_id": "class_5",
+    "subject": "Kannada (FL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to ಸ್ವಾತಂತ್ರ್ಯದ ಹಣತೆ ಮತ್ತು ವಚನಗಳು. ಕೆ.ಎಸ್. ನಿಸಾರ್ ಅಹಮ್ಮದ್ ಅವರ 'ಸ್ವಾತಂತ್ರ್ಯದ ಹಣತೆ' ಪದ್ಯ ಹಾಗೂ ಬಸವಣ್ಣ, ಅಕ್ಕಮಹಾದೇವಿ, ಅಂಬಿಗರ ಚೌಡಯ್ಯ ಅವರ ವಚನಗಳ ನೀತಿ. Key example: ಸಕಲ ಜೀವಾತ್ಮರಿಗೆ ಲೇಸನ್ನೇ ಬಯಸುವುದು ವಚನಗಳ ಸಾರವಾಗಿದೆ. Remember to avoid this mistake: ವಚನಕಾರರ ಅಂಕಿತನಾಮಗಳನ್ನು ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "kn_script": "ಗಿಡಮರ, ಸ್ವಾತಂತ್ರ್ಯದ ಹಣತೆ ಮತ್ತು ವಚನಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಕೆ.ಎಸ್. ನಿಸಾರ್ ಅಹಮ್ಮದ್ ಅವರ 'ಸ್ವಾತಂತ್ರ್ಯದ ಹಣತೆ' ಪದ್ಯ ಹಾಗೂ ಬಸವಣ್ಣ, ಅಕ್ಕಮಹಾದೇವಿ, ಅಂಬಿಗರ ಚೌಡಯ್ಯ ಅವರ ವಚನಗಳ ನೀತಿ. ಉದಾಹರಣೆ: Wishing good for all living beings is the essence of Vachanas. ಗಮನಿಸಿ: Mixing up Vachana composers' pen names (ankita).",
+    "target_en_file": "audio/en/c05_kan_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c05_kan_ch02_summary.mp3"
+  }
+]

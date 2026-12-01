@@ -12,23 +12,49 @@ enum SyncStatus {
   pending,
   syncing,
   synced,
+  partial,
   failed,
+  enrollmentRequired,
   unconfigured,
+}
+
+class SyncMetrics {
+  final int recordsAttempted;
+  final int recordsSynced;
+  final int recordsFailed;
+  final int jsonPayloadBytes;
+  final int syncDurationMs;
+  final double payloadTransferRateKbps;
+  final DateTime? lastSyncedAt;
+
+  const SyncMetrics({
+    this.recordsAttempted = 0,
+    this.recordsSynced = 0,
+    this.recordsFailed = 0,
+    this.jsonPayloadBytes = 0,
+    this.syncDurationMs = 0,
+    this.payloadTransferRateKbps = 0.0,
+    this.lastSyncedAt,
+  });
 }
 
 class SyncResult {
   final SyncStatus status;
   final int pendingCount;
   final int syncedCount;
+  final int localOnlyCount;
   final String message;
   final String? authenticatedOwnerId;
+  final SyncMetrics? metrics;
 
   SyncResult({
     required this.status,
     required this.pendingCount,
     this.syncedCount = 0,
+    this.localOnlyCount = 0,
     required this.message,
     this.authenticatedOwnerId,
+    this.metrics,
   });
 }
 
@@ -39,9 +65,11 @@ class SyncService {
   StreamSubscription<bool>? _connectivitySubscription;
   bool _isSynchronizing = false;
   SyncResult? _lastSyncResult;
+  SyncMetrics? _lastMetrics;
   final List<String> _diagnosticLogs = [];
 
   SyncResult? get lastSyncResult => _lastSyncResult;
+  SyncMetrics? get lastMetrics => _lastMetrics;
   List<String> get diagnosticLogs => List.unmodifiable(_diagnosticLogs);
 
   void _log(String message) {
@@ -164,11 +192,64 @@ class SyncService {
     return Sqflite.firstIntValue(res) ?? 0;
   }
 
+  Future<int> getLocalOnlySyncCount() async {
+    final db = await _dbHelper.database;
+    final res = await db.rawQuery(
+      "SELECT COUNT(*) as count FROM sync_queue WHERE status = 'local_only'",
+    );
+    return Sqflite.firstIntValue(res) ?? 0;
+  }
+
+  /// Resolves the authoritative class_id from local SQLite questions -> topics -> subjects.
+  /// Falls back to explicit payload class_id or canonical prefix if question is not locally installed.
+  Future<String?> _resolveTrustedContentClassId(
+    Database db,
+    String questionId,
+    String? fallbackClassId,
+  ) async {
+    if (questionId.isNotEmpty) {
+      final rows = await db.rawQuery('''
+        SELECT s.class_id
+        FROM questions q
+        INNER JOIN topics t ON q.topic_id = t.id
+        INNER JOIN subjects s ON t.subject_id = s.id
+        WHERE q.id = ?
+        LIMIT 1
+      ''', [questionId]);
+      if (rows.isNotEmpty && rows.first['class_id'] != null) {
+        return rows.first['class_id'] as String;
+      }
+    }
+    if (fallbackClassId != null && fallbackClassId.isNotEmpty) {
+      return fallbackClassId;
+    }
+    if (questionId.startsWith('c03_')) return 'class_3';
+    if (questionId.startsWith('c04_')) return 'class_4';
+    if (questionId.startsWith('c05_')) return 'class_5';
+    if (questionId.startsWith('c06_') || questionId.startsWith('q_')) return 'class_6';
+    if (questionId.startsWith('c07_')) return 'class_7';
+    return null;
+  }
+
   /// Check current synchronization state
   Future<SyncResult> getSyncState() async {
     final pending = await getPendingSyncCount();
     final failed = await getFailedSyncCount();
+    final localOnly = await getLocalOnlySyncCount();
     final isOnline = await _connectivity.checkIsOnline();
+
+    final db = await _dbHelper.database;
+    bool activeHasClassroom = true;
+    final stu = await db.query(
+      'students',
+      columns: ['classroom_code'],
+      where: 'is_active = 1',
+      limit: 1,
+    );
+    if (stu.isNotEmpty) {
+      final code = stu.first['classroom_code'] as String?;
+      activeHasClassroom = code != null && code.trim().isNotEmpty;
+    }
 
     final url = await AppConfig.getSavedSupabaseUrl();
     final anonKey = await AppConfig.getSavedSupabaseAnonKey();
@@ -177,7 +258,19 @@ class SyncService {
       return SyncResult(
         status: SyncStatus.unconfigured,
         pendingCount: pending,
+        localOnlyCount: localOnly,
+        metrics: _lastMetrics,
         message: 'All learning progress is securely stored offline.',
+      );
+    }
+
+    if (!activeHasClassroom) {
+      return SyncResult(
+        status: SyncStatus.enrollmentRequired,
+        pendingCount: pending,
+        localOnlyCount: localOnly,
+        metrics: _lastMetrics,
+        message: 'Classroom code required before syncing academic progress.',
       );
     }
 
@@ -185,15 +278,21 @@ class SyncService {
       return SyncResult(
         status: SyncStatus.offline,
         pendingCount: pending,
+        localOnlyCount: localOnly,
+        metrics: _lastMetrics,
         message: pending > 0 ? '$pending records waiting to sync.' : 'Offline mode active. Learning is ready.',
       );
     }
 
-    // If the last synchronization failed, reflect the failure accurately
-    if (_lastSyncResult != null && _lastSyncResult!.status == SyncStatus.failed) {
+    // If the last synchronization failed or partially succeeded, reflect it accurately
+    if (_lastSyncResult != null &&
+        (_lastSyncResult!.status == SyncStatus.failed || _lastSyncResult!.status == SyncStatus.partial)) {
       return SyncResult(
-        status: SyncStatus.failed,
+        status: _lastSyncResult!.status,
         pendingCount: pending,
+        syncedCount: _lastSyncResult!.syncedCount,
+        localOnlyCount: localOnly,
+        metrics: _lastMetrics,
         message: _lastSyncResult!.message,
       );
     }
@@ -202,6 +301,8 @@ class SyncService {
       return SyncResult(
         status: SyncStatus.failed,
         pendingCount: pending,
+        localOnlyCount: localOnly,
+        metrics: _lastMetrics,
         message: '$failed records could not be synced. Tap below to retry.',
       );
     }
@@ -210,6 +311,8 @@ class SyncService {
       return SyncResult(
         status: SyncStatus.pending,
         pendingCount: pending,
+        localOnlyCount: localOnly,
+        metrics: _lastMetrics,
         message: '$pending records ready to synchronize.',
       );
     }
@@ -217,7 +320,9 @@ class SyncService {
     return SyncResult(
       status: SyncStatus.synced,
       pendingCount: 0,
-      message: 'All learning progress synchronized with cloud.',
+      localOnlyCount: localOnly,
+      metrics: _lastMetrics,
+      message: 'All academic progress synchronized with cloud.',
     );
   }
 
@@ -363,33 +468,47 @@ class SyncService {
       }
 
       final db = await _dbHelper.database;
+      final stopwatch = Stopwatch()..start();
       int syncedSuccess = 0;
+      int recordsAttempted = 0;
+      int recordsFailed = 0;
+      int jsonPayloadBytes = 0;
+      bool hasUnenrolledStudent = false;
 
       // =========================================================================
-      // STEP 1: Pre-synchronize ALL local student profiles
-      // Requirement 6 & 7: Guarantees offline profiles created in earlier APK
-      // versions are uploaded to Supabase before their quiz attempts are sent.
+      // STEP 1: Pre-synchronize enrolled local student profiles
       // =========================================================================
       final localStudents = await db.query('students');
       _log('Found ${localStudents.length} local student profile(s) in SQLite.');
 
       final Set<String> verifiedCloudStudentIds = {};
+      final Map<String, Map<String, dynamic>> studentById = {
+        for (final s in localStudents) (s['id'] as String): s,
+      };
 
       for (var s in localStudents) {
         final studentId = s['id'] as String;
+        final classroomCode = (s['classroom_code'] as String?)?.trim() ?? '';
+        if (classroomCode.isEmpty) {
+          _log('Student $studentId has no classroom_code; skipping cloud sync until classroom enrollment.');
+          hasUnenrolledStudent = true;
+          continue;
+        }
         try {
           _log('Ensuring profile for student $studentId (${s['name']}) is synced in Supabase...');
-          await _supabaseClient!.from('student_profiles').upsert({
+          final profilePayload = {
             'id': studentId,
             'owner_id': authenticatedUser.id,
             'name': s['name'],
             'class_id': s['class_id'],
             'preferred_language': s['preferred_language'] ?? 'en',
             'avatar_id': s['avatar_id'] ?? 'avatar_owl',
-            'classroom_code': s['classroom_code'],
+            'classroom_code': classroomCode,
             'created_at': s['created_at'],
             'last_active_at': s['last_active_at'] ?? DateTime.now().toIso8601String(),
-          });
+          };
+          jsonPayloadBytes += utf8.encode(json.encode(profilePayload)).length;
+          await _supabaseClient!.from('student_profiles').upsert(profilePayload);
           verifiedCloudStudentIds.add(studentId);
           _log('Student profile $studentId successfully confirmed in cloud.');
 
@@ -422,17 +541,35 @@ class SyncService {
       debugPrint('[SyncService] Queue contains ${queueItems.length} items to process.');
 
       if (queueItems.isEmpty) {
+        stopwatch.stop();
+        final localOnly = await getLocalOnlySyncCount();
+        final metrics = SyncMetrics(
+          recordsAttempted: 0,
+          recordsSynced: 0,
+          recordsFailed: 0,
+          jsonPayloadBytes: jsonPayloadBytes,
+          syncDurationMs: stopwatch.elapsedMilliseconds,
+          payloadTransferRateKbps: stopwatch.elapsedMilliseconds > 0
+              ? (jsonPayloadBytes / 1024.0) / (stopwatch.elapsedMilliseconds / 1000.0)
+              : 0.0,
+          lastSyncedAt: DateTime.now(),
+        );
+        _lastMetrics = metrics;
         final res = SyncResult(
-          status: SyncStatus.synced,
+          status: hasUnenrolledStudent ? SyncStatus.enrollmentRequired : SyncStatus.synced,
           pendingCount: 0,
+          localOnlyCount: localOnly,
           authenticatedOwnerId: authenticatedUser.id,
-          message: 'All records are up to date.',
+          metrics: metrics,
+          message: hasUnenrolledStudent
+              ? 'Classroom code required before syncing academic progress.'
+              : 'All records are up to date.',
         );
         _lastSyncResult = res;
         return res;
       }
 
-      // Strict Ordering (Requirement 6):
+      // Strict Ordering:
       // Profiles are processed first, then attempts
       final profileItems = queueItems.where((r) => r['entity_type'] == 'student_profile').toList();
       final attemptItems = queueItems.where((r) => r['entity_type'] == 'attempt').toList();
@@ -444,19 +581,27 @@ class SyncService {
         final payloadJson = row['payload_json'] as String;
         final Map<String, dynamic> payload = json.decode(payloadJson);
         final studentId = payload['id'] as String;
+        final classroomCode = (payload['classroom_code'] as String?)?.trim() ?? '';
+        if (classroomCode.isEmpty) {
+          hasUnenrolledStudent = true;
+          continue;
+        }
+        recordsAttempted++;
 
         try {
-          await _supabaseClient!.from('student_profiles').upsert({
+          final profileMap = {
             'id': studentId,
             'owner_id': authenticatedUser.id,
             'name': payload['name'],
             'class_id': payload['class_id'],
             'preferred_language': payload['preferred_language'] ?? 'en',
             'avatar_id': payload['avatar_id'] ?? 'avatar_owl',
-            'classroom_code': payload['classroom_code'],
+            'classroom_code': classroomCode,
             'created_at': payload['created_at'],
             'last_active_at': payload['last_active_at'],
-          });
+          };
+          jsonPayloadBytes += utf8.encode(json.encode(profileMap)).length;
+          await _supabaseClient!.from('student_profiles').upsert(profileMap);
 
           await db.update(
             'sync_queue',
@@ -473,6 +618,7 @@ class SyncService {
         } catch (e) {
           _logError('student_profiles.queue_upsert ($itemId)', e);
           lastServerErrorMessage = _extractPostgrestErrorMessage(e);
+          recordsFailed++;
           final retries = (row['retry_count'] as int) + 1;
           await db.update(
             'sync_queue',
@@ -487,14 +633,23 @@ class SyncService {
         }
       }
 
-      // 2. Process attempt items with student verification & ignoreDuplicates: true
+      // 2. Process attempt items with classroom gate, trusted class lookup & ignoreDuplicates: true
       for (var row in attemptItems) {
         final itemId = row['id'] as String;
         final payloadJson = row['payload_json'] as String;
         final Map<String, dynamic> payload = json.decode(payloadJson);
         final studentId = payload['student_id'] as String?;
 
-        // Requirement 8: Verify referenced student_id exists in Supabase before inserting
+        final stuRecord = studentId != null ? studentById[studentId] : null;
+        final stuClassroomCode = (stuRecord?['classroom_code'] as String?)?.trim() ?? '';
+        if (stuRecord != null && stuClassroomCode.isEmpty) {
+          _log('Deferring attempt $itemId: student $studentId has not joined a classroom.');
+          hasUnenrolledStudent = true;
+          continue;
+        }
+        recordsAttempted++;
+
+        // Verify referenced student_id exists in Supabase before inserting
         if (studentId == null || !verifiedCloudStudentIds.contains(studentId)) {
           bool studentExistsInCloud = false;
           if (studentId != null) {
@@ -532,24 +687,47 @@ class SyncService {
         }
 
         try {
+          // Verify academic eligibility via trusted SQLite question->topic->subject mapping
+          final qId = (payload['question_id'] as String?) ?? '';
+          final contentClassId = await _resolveTrustedContentClassId(
+            db,
+            qId,
+            payload['content_class_id'] as String?,
+          );
+          final primaryClassId = stuRecord?['class_id'] as String?;
+          if (primaryClassId != null && contentClassId != null && contentClassId != primaryClassId) {
+            _log('Skipping exploration attempt ${payload['attempt_id']} ($contentClassId != $primaryClassId); marking local_only.');
+            await db.update(
+              'sync_queue',
+              {'status': 'local_only', 'last_attempt_at': DateTime.now().toIso8601String()},
+              where: 'id = ?',
+              whereArgs: [itemId],
+            );
+            continue;
+          }
+
           final normalizedDiff = _normalizeDifficulty(payload['difficulty']);
-          _log('Upserting attempt ${payload['attempt_id']} for student $studentId (diff: $normalizedDiff)');
+          _log('Upserting attempt ${payload['attempt_id']} for student $studentId (class: $contentClassId, diff: $normalizedDiff)');
+
+          final attemptMap = {
+            'id': payload['attempt_id'],
+            'student_id': payload['student_id'],
+            'question_id': payload['question_id'],
+            'topic_id': payload['topic_id'],
+            'skill_id': payload['skill_id'],
+            'selected_option_id': payload['selected_option_id'],
+            'is_correct': payload['is_correct'],
+            'difficulty': normalizedDiff,
+            'mastery_before': payload['mastery_before'],
+            'mastery_after': payload['mastery_after'],
+            'content_class_id': contentClassId,
+            'answered_at': payload['answered_at'],
+            'created_at': payload['created_at'],
+          };
+          jsonPayloadBytes += utf8.encode(json.encode(attemptMap)).length;
 
           await _supabaseClient!.from('student_attempts').upsert(
-            {
-              'id': payload['attempt_id'],
-              'student_id': payload['student_id'],
-              'question_id': payload['question_id'],
-              'topic_id': payload['topic_id'],
-              'skill_id': payload['skill_id'],
-              'selected_option_id': payload['selected_option_id'],
-              'is_correct': payload['is_correct'],
-              'difficulty': normalizedDiff,
-              'mastery_before': payload['mastery_before'],
-              'mastery_after': payload['mastery_after'],
-              'answered_at': payload['answered_at'],
-              'created_at': payload['created_at'],
-            },
+            attemptMap,
             ignoreDuplicates: true,
           );
 
@@ -567,6 +745,7 @@ class SyncService {
         } catch (e) {
           _logError('student_attempts.upsert ($itemId)', e);
           lastServerErrorMessage = _extractPostgrestErrorMessage(e);
+          recordsFailed++;
           final retries = (row['retry_count'] as int) + 1;
           await db.update(
             'sync_queue',
@@ -596,21 +775,53 @@ class SyncService {
         syncedSuccess++;
       }
 
+      stopwatch.stop();
+      final durationMs = stopwatch.elapsedMilliseconds;
+      final transferRateKbps = durationMs > 0
+          ? (jsonPayloadBytes / 1024.0) / (durationMs / 1000.0)
+          : 0.0;
+      final metrics = SyncMetrics(
+        recordsAttempted: recordsAttempted,
+        recordsSynced: syncedSuccess,
+        recordsFailed: recordsFailed,
+        jsonPayloadBytes: jsonPayloadBytes,
+        syncDurationMs: durationMs,
+        payloadTransferRateKbps: transferRateKbps,
+        lastSyncedAt: DateTime.now(),
+      );
+      _lastMetrics = metrics;
+
       final remaining = await getPendingSyncCount();
+      final localOnly = await getLocalOnlySyncCount();
       if (remaining == 0) {
         final res = SyncResult(
-          status: SyncStatus.synced,
+          status: hasUnenrolledStudent ? SyncStatus.enrollmentRequired : SyncStatus.synced,
           pendingCount: 0,
           syncedCount: syncedSuccess,
+          localOnlyCount: localOnly,
           authenticatedOwnerId: authenticatedUser.id,
-          message: syncedSuccess > 0 
-              ? 'Successfully synchronized $syncedSuccess records.'
-              : 'All records are up to date.',
+          metrics: metrics,
+          message: hasUnenrolledStudent
+              ? 'Classroom code required before syncing academic progress.'
+              : (syncedSuccess > 0
+                  ? 'Successfully synchronized $syncedSuccess records.'
+                  : 'All records are up to date.'),
+        );
+        _lastSyncResult = res;
+        return res;
+      } else if (hasUnenrolledStudent && syncedSuccess == 0 && recordsFailed == 0) {
+        final res = SyncResult(
+          status: SyncStatus.enrollmentRequired,
+          pendingCount: remaining,
+          syncedCount: 0,
+          localOnlyCount: localOnly,
+          authenticatedOwnerId: authenticatedUser.id,
+          metrics: metrics,
+          message: 'Classroom code required to sync $remaining academic records. Local data safe.',
         );
         _lastSyncResult = res;
         return res;
       } else {
-        // Requirement 18: Distinguish server rejection from connectivity failure
         final String failMessage;
         if (syncedSuccess > 0) {
           failMessage = 'Synced $syncedSuccess records, $remaining remaining. (Server: ${lastServerErrorMessage ?? "in progress"})';
@@ -621,10 +832,12 @@ class SyncService {
         }
 
         final res = SyncResult(
-          status: SyncStatus.failed,
+          status: syncedSuccess > 0 ? SyncStatus.partial : SyncStatus.failed,
           pendingCount: remaining,
           syncedCount: syncedSuccess,
+          localOnlyCount: localOnly,
           authenticatedOwnerId: authenticatedUser.id,
+          metrics: metrics,
           message: failMessage,
         );
         _lastSyncResult = res;

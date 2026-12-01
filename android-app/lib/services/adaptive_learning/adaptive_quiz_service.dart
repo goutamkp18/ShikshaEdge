@@ -188,9 +188,32 @@ class AdaptiveQuizService {
     final now = DateTime.now();
     final attemptId = _uuid.v4();
 
-    // 3. Atomic transaction: Save attempt, update mastery, append history, queue sync item
+    // Determine authoritative primary_class_id and content_class_id from SQLite
+    String? primaryClassId;
+    final stuRows = await db.query('students', columns: ['class_id'], where: 'id = ?', whereArgs: [studentId]);
+    if (stuRows.isNotEmpty) {
+      primaryClassId = stuRows.first['class_id'] as String?;
+    }
+
+    String? contentClassId;
+    final topicClassRows = await db.rawQuery('''
+      SELECT s.class_id
+      FROM topics t
+      JOIN subjects s ON t.subject_id = s.id
+      WHERE t.id = ?
+      LIMIT 1
+    ''', [question.topicId]);
+    if (topicClassRows.isNotEmpty) {
+      contentClassId = topicClassRows.first['class_id'] as String?;
+    }
+
+    final bool isAcademicAttempt = primaryClassId != null &&
+        contentClassId != null &&
+        contentClassId == primaryClassId;
+
+    // 3. Atomic transaction: Save attempt, update mastery, append history, queue sync item ONLY if academic
     await db.transaction((txn) async {
-      // a) Insert attempt record
+      // a) Insert attempt record (saved locally for both academic & exploration)
       final attempt = Attempt(
         id: attemptId,
         studentId: studentId,
@@ -204,10 +227,11 @@ class AdaptiveQuizService {
         masteryAfter: bktResult.updatedMastery,
         answeredAt: now,
         createdAt: now,
+        contentClassId: contentClassId,
       );
       await txn.insert('attempts', attempt.toMap());
 
-      // b) Upsert mastery table
+      // b) Upsert mastery table (skills are namespaced by class so exploration never mixes)
       final existingMastery = await txn.query(
         'mastery',
         where: 'student_id = ? AND skill_id = ?',
@@ -245,31 +269,34 @@ class AdaptiveQuizService {
         'timestamp': now.toIso8601String(),
       });
 
-      // d) Add to persistent sync queue
-      final syncPayload = {
-        'attempt_id': attemptId,
-        'student_id': studentId,
-        'question_id': question.id,
-        'topic_id': question.topicId,
-        'skill_id': question.skillId,
-        'selected_option_id': selectedOptionId,
-        'is_correct': isCorrect,
-        'difficulty': question.difficulty,
-        'mastery_before': priorMastery,
-        'mastery_after': bktResult.updatedMastery,
-        'answered_at': now.toIso8601String(),
-        'created_at': now.toIso8601String(),
-      };
+      // d) Add to persistent academic sync queue ONLY when content_class_id == primary_class_id
+      if (isAcademicAttempt) {
+        final syncPayload = {
+          'attempt_id': attemptId,
+          'student_id': studentId,
+          'question_id': question.id,
+          'topic_id': question.topicId,
+          'skill_id': question.skillId,
+          'selected_option_id': selectedOptionId,
+          'is_correct': isCorrect,
+          'difficulty': question.difficulty,
+          'mastery_before': priorMastery,
+          'mastery_after': bktResult.updatedMastery,
+          'content_class_id': contentClassId,
+          'answered_at': now.toIso8601String(),
+          'created_at': now.toIso8601String(),
+        };
 
-      await txn.insert('sync_queue', {
-        'id': _uuid.v4(),
-        'entity_type': 'attempt',
-        'entity_id': attemptId,
-        'payload_json': json.encode(syncPayload),
-        'created_at': now.toIso8601String(),
-        'retry_count': 0,
-        'status': 'pending',
-      });
+        await txn.insert('sync_queue', {
+          'id': _uuid.v4(),
+          'entity_type': 'attempt',
+          'entity_id': attemptId,
+          'payload_json': json.encode(syncPayload),
+          'created_at': now.toIso8601String(),
+          'retry_count': 0,
+          'status': 'pending',
+        });
+      }
     });
 
     return bktResult;

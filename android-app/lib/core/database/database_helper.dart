@@ -21,10 +21,55 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 3,
       onConfigure: _onConfigure,
       onCreate: _createDB,
+      onUpgrade: _onUpgrade,
     );
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // Safe additive migrations preserving existing profiles, attempts & mastery
+      await db.execute('ALTER TABLE topics ADD COLUMN revision_page TEXT');
+      await db.execute('ALTER TABLE attempts ADD COLUMN content_class_id TEXT');
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS installed_bundles (
+          class_id TEXT PRIMARY KEY,
+          bundle_id TEXT NOT NULL,
+          version TEXT NOT NULL,
+          sha256_hash TEXT NOT NULL,
+          file_size_bytes INTEGER NOT NULL,
+          local_dir TEXT NOT NULL,
+          chapter_count INTEGER NOT NULL DEFAULT 0,
+          question_count INTEGER NOT NULL DEFAULT 0,
+          curriculum_coverage TEXT NOT NULL,
+          included_subjects TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'installed',
+          installed_at TEXT NOT NULL
+        )
+      ''');
+      // Restrict supported classes to Classes 3-7
+      for (int g = 3; g <= 7; g++) {
+        await db.insert('classes', {
+          'id': 'class_$g',
+          'name': 'Class $g',
+          'grade_level': g,
+          'is_active': 1,
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      }
+      await db.delete('classes', where: 'grade_level < 3 OR grade_level > 7');
+    }
+    if (oldVersion < 3) {
+      // Safe additive v2.1 migrations: classroom metadata & trilingual Hindi columns
+      await db.execute('ALTER TABLE students ADD COLUMN classroom_id TEXT');
+      await db.execute('ALTER TABLE students ADD COLUMN classroom_name TEXT');
+      await db.execute('ALTER TABLE students ADD COLUMN classroom_section TEXT');
+      await db.execute('ALTER TABLE questions ADD COLUMN question_text_hi TEXT');
+      await db.execute('ALTER TABLE questions ADD COLUMN explanation_hi TEXT');
+      await db.execute('ALTER TABLE questions ADD COLUMN hint_hi TEXT');
+      await db.execute('ALTER TABLE question_options ADD COLUMN option_text_hi TEXT');
+    }
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -42,6 +87,9 @@ class DatabaseHelper {
         preferred_language TEXT NOT NULL,
         avatar_id TEXT NOT NULL,
         classroom_code TEXT,
+        classroom_id TEXT,
+        classroom_name TEXT,
+        classroom_section TEXT,
         created_at TEXT NOT NULL,
         last_active_at TEXT NOT NULL
       )
@@ -81,6 +129,7 @@ class DatabaseHelper {
         description TEXT,
         description_kn TEXT,
         order_index INTEGER NOT NULL DEFAULT 0,
+        revision_page TEXT,
         FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE CASCADE
       )
     ''');
@@ -134,12 +183,15 @@ class DatabaseHelper {
         difficulty TEXT NOT NULL,
         question_text TEXT NOT NULL,
         question_text_kn TEXT NOT NULL,
+        question_text_hi TEXT,
         illustration_type TEXT,
         illustration_data TEXT,
         explanation TEXT NOT NULL,
         explanation_kn TEXT NOT NULL,
+        explanation_hi TEXT,
         hint TEXT NOT NULL,
         hint_kn TEXT NOT NULL,
+        hint_hi TEXT,
         audio_en_path TEXT,
         audio_kn_path TEXT,
         FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE,
@@ -154,6 +206,7 @@ class DatabaseHelper {
         question_id TEXT NOT NULL,
         option_text TEXT NOT NULL,
         option_text_kn TEXT NOT NULL,
+        option_text_hi TEXT,
         is_correct INTEGER NOT NULL,
         order_index INTEGER NOT NULL,
         FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
@@ -175,6 +228,7 @@ class DatabaseHelper {
         mastery_after REAL NOT NULL,
         answered_at TEXT NOT NULL,
         created_at TEXT NOT NULL,
+        content_class_id TEXT,
         FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
         FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
       )
@@ -264,6 +318,24 @@ class DatabaseHelper {
       )
     ''');
 
+    // 17. installed_bundles
+    await db.execute('''
+      CREATE TABLE installed_bundles (
+        class_id TEXT PRIMARY KEY,
+        bundle_id TEXT NOT NULL,
+        version TEXT NOT NULL,
+        sha256_hash TEXT NOT NULL,
+        file_size_bytes INTEGER NOT NULL,
+        local_dir TEXT NOT NULL,
+        chapter_count INTEGER NOT NULL DEFAULT 0,
+        question_count INTEGER NOT NULL DEFAULT 0,
+        curriculum_coverage TEXT NOT NULL,
+        included_subjects TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'installed',
+        installed_at TEXT NOT NULL
+      )
+    ''');
+
     // Indexes for high performance on low-end smartphones
     await db.execute('CREATE INDEX idx_attempts_student ON attempts(student_id);');
     await db.execute('CREATE INDEX idx_attempts_topic ON attempts(topic_id);');
@@ -272,13 +344,13 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX idx_questions_skill ON questions(skill_id);');
     await db.execute('CREATE INDEX idx_sync_queue_status ON sync_queue(status);');
 
-    // Seed default supported classes (Class 5 to Class 10)
-    for (int g = 5; g <= 10; g++) {
+    // Seed supported classes (Class 3 to Class 7 only)
+    for (int g = 3; g <= 7; g++) {
       await db.insert('classes', {
         'id': 'class_$g',
         'name': 'Class $g',
         'grade_level': g,
-        'is_active': g == 6 ? 1 : 0, // Class 6 is prioritized for MVP
+        'is_active': 1,
       });
     }
   }

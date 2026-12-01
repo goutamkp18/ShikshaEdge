@@ -1,0 +1,122 @@
+[
+  {
+    "chapter_id": "c04_math_ch01",
+    "class_id": "class_4",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Perimeter and Area of Simple Geometrical Figures. Perimeter is the total boundary length around a figure; Area is the space enclosed inside it. Key example: A square garden of side 5 m has perimeter 4 × 5 = 20 m and area 5 × 5 = 25 sq. m. Remember to avoid this mistake: Mixing up perimeter (cm/m) and area (sq. cm/sq. m).",
+    "kn_script": "ಸರಳ ರೇಖಾಕೃತಿಗಳ ಸುತ್ತಳತೆ ಮತ್ತು ವಿಸ್ತೀರ್ಣ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಸುತ್ತಳತೆ ಎಂದರೆ ಆಕೃತಿಯ ಸುತ್ತಲಿನ ಒಟ್ಟು ಗಡಿಯ ಉದ್ದ; ವಿಸ್ತೀರ್ಣ ಎಂದರೆ ಆಕೃತಿಯ ಒಳಗಿರುವ ಜಾಗ. ಉದಾಹರಣೆ: 5 ಮೀ ಬದಿಯ ಚೌಕ ತೋಟದ ಸುತ್ತಳತೆ 4 × 5 = 20 ಮೀ ಮತ್ತು ವಿಸ್ತೀರ್ಣ 25 ಚ.ಮೀ. ಗಮನಿಸಿ: ಸುತ್ತಳತೆ ಮತ್ತು ವಿಸ್ತೀರ್ಣದ ಸೂತ್ರ ಹಾಗೂ ಘಟಕಗಳನ್ನು ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "target_en_file": "audio/en/c04_math_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c04_math_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c04_math_ch02",
+    "class_id": "class_4",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to 4-Digit Numbers. 4-digit numbers go from 1,000 to 9,999 using Thousands, Hundreds, Tens, and Ones. Key example: 4,508 = 4000 + 500 + 0 + 8. Remember to avoid this mistake: Omitting zero when writing numbers like 'three thousand five' (3005, not 305).",
+    "kn_script": "ಸಂಖ್ಯೆಗಳು (4-Digit Numbers) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ನಾಲ್ಕಂಕಿ ಸಂಖ್ಯೆಗಳು ಸಾವಿರ, ನೂರು, ಹತ್ತು ಮತ್ತು ಬಿಡಿ ಸ್ಥಾನಗಳನ್ನು ಬಳಸಿ 1,000 ರಿಂದ 9,999 ರವರೆಗೆ ಇರುತ್ತವೆ. ಉದಾಹರಣೆ: 4,508 = 4000 + 500 + 0 + 8. ಗಮನಿಸಿ: 'ಮೂರು ಸಾವಿರದ ಐದು' ಅನ್ನು 305 ಎಂದು ತಪ್ಪಾಗಿ ಬರೆಯುವುದು.",
+    "target_en_file": "audio/en/c04_math_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c04_math_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c04_math_ch03",
+    "class_id": "class_4",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Addition & Subtraction (4-Digit). Add and subtract 4-digit numbers column by column from Ones to Thousands with carrying and borrowing. Key example: 2,345 + 1,255 = 3,600. Remember to avoid this mistake: Forgetting to reduce the borrowed digit in the Thousands column.",
+    "kn_script": "ಸಂಕಲನ ಮತ್ತು ವ್ಯವಕಲನ (Addition & Subtraction) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಬಿಡಿಯಿಂದ ಸಾವಿರದವರೆಗೆ ದಶಕ ಮತ್ತು ಸಾಲ ಪಡೆಯುವ ಕ್ರಮದಲ್ಲಿ 4-ಅಂಕಿ ಸಂಖ್ಯೆಗಳನ್ನು ಕೂಡಿ ಮತ್ತು ಕಳೆಯಿರಿ. ಉದಾಹರಣೆ: 2,345 + 1,255 = 3,600. ಗಮನಿಸಿ: ಸಾವಿರ ಸ್ಥಾನದಿಂದ ಸಾಲ ಪಡೆದಾಗ ಆ ಅಂಕಿಯನ್ನು 1 ಕಡಿಮೆ ಮಾಡಲು ಮರೆಯುವುದು.",
+    "target_en_file": "audio/en/c04_math_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c04_math_ch03_summary.mp3"
+  },
+  {
+    "chapter_id": "c04_math_ch04",
+    "class_id": "class_4",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Multiplication & Division. Multiply 2-digit/3-digit numbers and divide with quotient and remainder. Key example: 23 ÷ 4 = 5 with remainder 3 because (4 × 5) + 3 = 23. Remember to avoid this mistake: Leaving a remainder larger than the divisor.",
+    "kn_script": "ಗುಣಾಕಾರ ಮತ್ತು ಭಾಗಾಕಾರ (Multiplication & Division) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. 2 ಮತ್ತು 3 ಅಂಕಿ ಸಂಖ್ಯೆಗಳ ಗುಣಾಕಾರ ಹಾಗೂ ಭಾಗಲಬ್ಧ ಮತ್ತು ಶೇಷ ಸಹಿತ ಭಾಗಾಕಾರ ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: 23 ÷ 4 = ಭಾಗಲಬ್ಧ 5, ಶೇಷ 3 ಏಕೆಂದರೆ (4 × 5) + 3 = 23. ಗಮನಿಸಿ: ಭಾಜಕಕ್ಕಿಂತ ದೊಡ್ಡ ಶೇಷವನ್ನು ಉಳಿಸುವುದು.",
+    "target_en_file": "audio/en/c04_math_ch04_summary.mp3",
+    "target_kn_file": "audio/kn/c04_math_ch04_summary.mp3"
+  },
+  {
+    "chapter_id": "c04_math_ch05",
+    "class_id": "class_4",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Circles, Mental Arithmetic & Fractions. A circle has a centre, radius, and diameter (Diameter = 2 × Radius). Fractions represent equal parts like 1/3, 2/5, 3/4. Key example: If radius is 5 cm, diameter is 2 × 5 = 10 cm. Remember to avoid this mistake: Confusing radius and diameter.",
+    "kn_script": "ವೃತ್ತಗಳು, ಮಾನಸಿಕ ಲೆಕ್ಕಾಚಾರ ಮತ್ತು ಭಿನ್ನರಾಶಿ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ವೃತ್ತಕ್ಕೆ ಕೇಂದ್ರ, ತ್ರಿಜ್ಯ ಮತ್ತು ವ್ಯಾಸ ಇರುತ್ತವೆ (ವ್ಯಾಸ = 2 × ತ್ರಿಜ್ಯ). ಭಿನ್ನರಾಶಿಗಳು ಸಮಾನ ಭಾಗಗಳನ್ನು ತೋರಿಸುತ್ತವೆ. ಉದಾಹರಣೆ: ತ್ರಿಜ್ಯ 5 ಸೆಂ.ಮೀ ಆದರೆ ವ್ಯಾಸ 2 × 5 = 10 ಸೆಂ.ಮೀ. ಗಮನಿಸಿ: ತ್ರಿಜ್ಯ ಮತ್ತು ವ್ಯಾಸವನ್ನು ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "target_en_file": "audio/en/c04_math_ch05_summary.mp3",
+    "target_kn_file": "audio/kn/c04_math_ch05_summary.mp3"
+  },
+  {
+    "chapter_id": "c04_evs_ch01",
+    "class_id": "class_4",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to Animal Kingdom & Honey Bees. Humans and animals depend on each other. Honey bees live in colonies (queen, workers, drones) and collect nectar from flowers. Key example: Without bees visiting flowers, many fruits and crops would not grow. Remember to avoid this mistake: Thinking all bees in a hive are queens.",
+    "kn_script": "ಪ್ರಾಣಿ ಪ್ರಪಂಚ ಮತ್ತು ಸವಿಜೇನು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಮನುಷ್ಯರು ಮತ್ತು ಪ್ರಾಣಿಗಳು ಪರಸ್ಪರ ಅವಲಂಬಿಸಿವೆ. ಜೇನುನೊಣಗಳು ಗೂಡಿನಲ್ಲಿ ಒಟ್ಟಾಗಿ ವಾಸಿಸಿ ಹೂವುಗಳಿಂದ ಮಕರಂದ ಸಂಗ್ರಹಿಸುತ್ತವೆ. ಉದಾಹರಣೆ: ಜೇನುನೊಣಗಳು ಹೂವುಗಳಿಗೆ ಭೇಟಿ ನೀಡದಿದ್ದರೆ ಅನೇಕ ಹಣ್ಣು ಮತ್ತು ಬೆಳೆಗಳು ಬೆಳೆಯುವುದಿಲ್ಲ. ಗಮನಿಸಿ: ಗೂಡಿನಲ್ಲಿರುವ ಎಲ್ಲಾ ನೊಣಗಳು ರಾಣಿ ನೊಣಗಳೆಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c04_evs_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c04_evs_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c04_evs_ch02",
+    "class_id": "class_4",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to Forests, Roots & Flowers. Forests protect wildlife and rain. Tap roots and fibrous roots hold soil; flowers have petals, sepals, and sweet fragrance. Key example: Grass has fibrous roots that hold topsoil firmly against rain. Remember to avoid this mistake: Thinking carrots and radishes are fruits instead of edible roots.",
+    "kn_script": "ವನಸಂಚಾರ, ಸಸ್ಯಾಧಾರ ಬೇರು ಮತ್ತು ಪುಷ್ಪರಾಗ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಕಾಡುಗಳು ವನ್ಯಜೀವಿ ಮತ್ತು ಮಳೆಯನ್ನು ರಕ್ಷಿಸುತ್ತವೆ. ತಾಯಿಬೇರು ಮತ್ತು ತಂತುಬೇರುಗಳು ಮಣ್ಣನ್ನು ಹಿಡಿದಿಡುತ್ತವೆ; ಹೂವುಗಳಲ್ಲಿ ದಳಗಳು ಮತ್ತು ಪರಾಗಗಳಿವೆ. ಉದಾಹರಣೆ: ಹುಲ್ಲಿನ ತಂತುಬೇರುಗಳು ಮೇಲ್ಮಣ್ಣು ಮಳೆಯಲ್ಲಿ ಕೊಚ್ಚಿಹೋಗದಂತೆ ತಡೆಯುತ್ತವೆ. ಗಮನಿಸಿ: ಕ್ಯಾರೆಟ್ ಮತ್ತು ಮೂಲಂಗಿಯನ್ನು ಬೇರುಗಳ ಬದಲು ಹಣ್ಣು ಎಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c04_evs_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c04_evs_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c04_evs_ch03",
+    "class_id": "class_4",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to Water Conservation, Food, Shelter & Waste. Save every drop of water, reduce water pollution, eat balanced food, and separate wet waste (compost) from dry waste (recycling). Key example: Vegetable peels go into the green bin (wet waste) to make compost. Remember to avoid this mistake: Throwing plastic bags into wet kitchen waste.",
+    "kn_script": "ಜಲಸಂರಕ್ಷಣೆ, ಆಹಾರ-ಆರೋಗ್ಯ, ವಸತಿ ಮತ್ತು ಕಸ-ರಸ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ನೀರಿನ ಪ್ರತಿ ಹನಿಯನ್ನು ಉಳಿಸಿ, ಜಲಮಾಲಿನ್ಯ ತಡೆಯಿರಿ, ಸಮತೋಲಿತ ಆಹಾರ ಸೇವಿಸಿ, ಹಸಿ ಕಸವನ್ನು ಗೊಬ್ಬರ ಮಾಡಿ ಮತ್ತು ಒಣ ಕಸವನ್ನು ಮರುಬಳಕೆ ಮಾಡಿ. ಉದಾಹರಣೆ: ತರಕಾರಿ ಸಿಪ್ಪೆಗಳನ್ನು ಹಸಿ ಕಸದ ಬುಟ್ಟಿಗೆ ಹಾಕಿ ಗೊಬ್ಬರ ತಯಾರಿಸಬಹುದು. ಗಮನಿಸಿ: ಪ್ಲಾಸ್ಟಿಕ್ ಚೀಲಗಳನ್ನು ಹಸಿ ಕಸದೊಂದಿಗೆ ಬೆರೆಸುವುದು.",
+    "target_en_file": "audio/en/c04_evs_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c04_evs_ch03_summary.mp3"
+  },
+  {
+    "chapter_id": "c04_eng_ch01",
+    "class_id": "class_4",
+    "subject": "English (SL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to Household Articles & Buildings. Identify household tools, building names (hospital, library, market), and singular/plural nouns. Key example: A hospital is a place where doctors treat sick people. Remember to avoid this mistake: Using 'in' instead of 'on' for wall/table surfaces.",
+    "kn_script": "ಘಟಕ 1 & 2: ಗೃಹೋಪಯೋಗಿ ವಸ್ತುಗಳು ಮತ್ತು ಕಟ್ಟಡಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಮನೆಯ ವಸ್ತುಗಳು, ಕಟ್ಟಡಗಳ ಹೆಸರುಗಳು ಮತ್ತು ಏಕವಚನ/ಬಹುವಚನ ಪದಗಳನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: ಆಸ್ಪತ್ರೆಯಲ್ಲಿ ವೈದ್ಯರು ರೋಗಿಗಳಿಗೆ ಚಿಕಿತ್ಸೆ ನೀಡುತ್ತಾರೆ. ಗಮನಿಸಿ: ಮೇಲ್ಮೈಗೆ 'on' ಬದಲು 'in' ಬಳಸುವುದು.",
+    "target_en_file": "audio/en/c04_eng_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c04_eng_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c04_eng_ch02",
+    "class_id": "class_4",
+    "subject": "English (SL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to Environment, Travel & Hobbies. Read about nature care, modes of travel, hobbies, and simple past/present tense verbs. Key example: 'Meera likes painting and reading.' -> Her hobbies are painting and reading. Remember to avoid this mistake: Using 'goed' instead of 'went' as past tense of 'go'.",
+    "kn_script": "ಘಟಕ 3, 4 & 5: ಪರಿಸರ, ಪ್ರಯಾಣ ಮತ್ತು ಹವ್ಯಾಸಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಪರಿಸರ ರಕ್ಷಣೆ, ಪ್ರಯಾಣದ ಸಾಧನಗಳು, ಹವ್ಯಾಸಗಳು ಮತ್ತು ಭೂತ/ವರ್ತಮಾನ ಕಾಲದ ಕ್ರಿಯಾಪದಗಳನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: 'ಮೀರಾ ಚಿತ್ರಕಲೆ ಮತ್ತು ಓದುವುದನ್ನು ಇಷ್ಟಪಡುತ್ತಾಳೆ.' ಗಮನಿಸಿ: 'go' ನ ಭೂತಕಾಲಕ್ಕೆ 'went' ಬದಲು 'goed' ಬಳಸುವುದು.",
+    "target_en_file": "audio/en/c04_eng_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c04_eng_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c04_kan_ch01",
+    "class_id": "class_4",
+    "subject": "Kannada (FL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to ಕನ್ನಡಮ್ಮನ ಹರಕೆ ಮತ್ತು ಬುದ್ಧಿವಂತ ರಾಮಕೃಷ್ಣ. ರಾಷ್ಟ್ರಕವಿ ಕುವೆಂಪು ಅವರ 'ಕನ್ನಡಮ್ಮನ ಹರಕೆ' ಪದ್ಯದ ಭಾವಾರ್ಥ ಹಾಗೂ ತೆನಾಲಿ ರಾಮಕೃಷ್ಣನ ಸಮಯಸ್ಫೂರ್ತಿ. Key example: ಬುದ್ಧಿವಂತ ರಾಮಕೃಷ್ಣನು ತನ್ನ ಚತುರತೆಯಿಂದ ಸಮಸ್ಯೆಯನ್ನು ಬಗೆಹರಿಸಿದನು. Remember to avoid this mistake: ಕುವೆಂಪು ಅವರ ಪೂರ್ಣ ಹೆಸರನ್ನು (ಕುಪ್ಪಳ್ಳಿ ವೆಂಕಟಪ್ಪ ಪುಟ್ಟಪ್ಪ) ಮರೆಯುವುದು.",
+    "kn_script": "ಕನ್ನಡಮ್ಮನ ಹರಕೆ ಮತ್ತು ಬುದ್ಧಿವಂತ ರಾಮಕೃಷ್ಣ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ರಾಷ್ಟ್ರಕವಿ ಕುವೆಂಪು ಅವರ 'ಕನ್ನಡಮ್ಮನ ಹರಕೆ' ಪದ್ಯದ ಭಾವಾರ್ಥ ಹಾಗೂ ತೆನಾಲಿ ರಾಮಕೃಷ್ಣನ ಸಮಯಸ್ಫೂರ್ತಿ. ಉದಾಹರಣೆ: Wise Ramakrishna solved the problem using wit. ಗಮನಿಸಿ: Forgetting Kuvempu's full name.",
+    "target_en_file": "audio/en/c04_kan_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c04_kan_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c04_kan_ch02",
+    "class_id": "class_4",
+    "subject": "Kannada (FL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to ವೀರಮಾತೆ ಜೀಜಾಬಾಯಿ, ಮಳೆ ಮತ್ತು ತಾಯಿಗೊಂದು ಪತ್ರ. ಜೀಜಾಬಾಯಿ ಅವರ ಧೈರ್ಯ ಮತ್ತು ಮಾರ್ಗದರ್ಶನ, ಮಳೆಯ ಮಹತ್ವ ('ಮಳೆ' ಪದ್ಯ), ಹಾಗೂ ಪತ್ರ ಬರೆಯುವ ಕ್ರಮ. Key example: ಮಳೆ ಬಂದಾಗ ಭೂಮಿ ಹಸಿರಾಗುತ್ತದೆ ಮತ್ತು ರೈತರಿಗೆ ಸಂತೋಷವಾಗುತ್ತದೆ. Remember to avoid this mistake: ಪತ್ರದಲ್ಲಿ ದಿನಾಂಕ ಮತ್ತು ಸಂಬೋಧನೆಯನ್ನು ಬರೆಯಲು ಮರೆಯುವುದು.",
+    "kn_script": "ವೀರಮಾತೆ ಜೀಜಾಬಾಯಿ, ಮಳೆ, ಅಜ್ಜಿಯ ತೋಟ ಮತ್ತು ತಾಯಿಗೊಂದು ಪತ್ರ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಜೀಜಾಬಾಯಿ ಅವರ ಧೈರ್ಯ ಮತ್ತು ಮಾರ್ಗದರ್ಶನ, ಮಳೆಯ ಮಹತ್ವ ('ಮಳೆ' ಪದ್ಯ), ಹಾಗೂ ಪತ್ರ ಬರೆಯುವ ಕ್ರಮ. ಉದಾಹರಣೆ: Rain makes the earth green and helps farmers grow crops. ಗಮನಿಸಿ: Forgetting date and salutation in a letter.",
+    "target_en_file": "audio/en/c04_kan_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c04_kan_ch02_summary.mp3"
+  }
+]

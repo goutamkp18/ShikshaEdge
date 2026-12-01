@@ -32,7 +32,8 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
   bool _isLoadingNext = true;
   bool _showHint = false;
   bool _showDevDemo = false;
-  bool _showKannada = false;
+  String _quizLang = 'en';
+  bool _langInitialized = false;
 
   late AudioService _audioService;
 
@@ -58,7 +59,12 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
       return;
     }
 
-    _showKannada = student.preferredLanguage == 'kn';
+    if (!_langInitialized) {
+      _quizLang = ['en', 'kn', 'hi'].contains(student.preferredLanguage)
+          ? student.preferredLanguage
+          : 'en';
+      _langInitialized = true;
+    }
 
     final quizService = ref.read(adaptiveQuizServiceProvider);
     final nextQ = await quizService.getNextAdaptiveQuestion(
@@ -68,7 +74,7 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
     );
 
     if (nextQ != null) {
-      final audioPath = _showKannada
+      final audioPath = _quizLang == 'kn'
           ? nextQ.audioKnPath ?? nextQ.audioEnPath
           : nextQ.audioEnPath ?? nextQ.audioKnPath;
 
@@ -126,11 +132,71 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
     });
   }
 
+  void _switchQuizLanguage(String lang) {
+    if (_quizLang == lang) return;
+    setState(() => _quizLang = lang);
+    ref.read(localeProvider.notifier).setLocale(lang);
+    final student = ref.read(activeStudentProvider).value;
+    if (student != null && student.preferredLanguage != lang) {
+      ref.read(studentRepositoryProvider).updateStudent(
+        student.copyWith(preferredLanguage: lang),
+        skipProfileQueue: true,
+      );
+      ref.read(activeStudentProvider.notifier).refresh();
+    }
+  }
+
+  Widget _buildTrilingualToggle() {
+    const langs = [
+      ('en', 'English'),
+      ('kn', 'ಕನ್ನಡ'),
+      ('hi', 'हिन्दी'),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: langs.map((entry) {
+          final code = entry.$1;
+          final label = entry.$2;
+          final isSelected = _quizLang == code;
+          return Expanded(
+            child: InkWell(
+              onTap: () => _switchQuizLanguage(code),
+              borderRadius: BorderRadius.circular(9),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                decoration: BoxDecoration(
+                  color: isSelected ? AppColors.primaryIndigo : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected ? Colors.white : AppColors.secondaryText,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
   void _finishQuiz() {
     context.pushReplacement('/quiz-results', extra: {
       'topicId': widget.topicId,
       'attempts': _sessionAttempts,
       'lastBkt': _lastBktResult,
+      'lang': _quizLang,
     });
   }
 
@@ -197,28 +263,19 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
     }
 
     final q = _currentQuestion!;
-    final questionText = _showKannada ? q.questionTextKn : q.questionText;
-    final explanation = _showKannada ? q.explanationKn : q.explanation;
-    final hint = _showKannada ? q.hintKn : q.hint;
+    final questionText = q.localizedQuestion(_quizLang);
+    final explanation = q.localizedExplanation(_quizLang);
+    final hint = q.localizedHint(_quizLang);
+    final hasTranslation = q.hasTranslation(_quizLang);
     final questionNumber = _answeredQuestionIds.length + 1;
+    final qLabel = _quizLang == 'hi' ? 'प्रश्न' : (_quizLang == 'kn' ? 'ಪ್ರಶ್ನೆ' : 'Question');
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Question $questionNumber'),
+        title: Text('$qLabel $questionNumber'),
         actions: [
-          // Language toggle button for rural students
-          TextButton.icon(
-            onPressed: () {
-              setState(() => _showKannada = !_showKannada);
-            },
-            icon: const Icon(Icons.translate_rounded, size: 18, color: AppColors.primaryIndigo),
-            label: Text(
-              _showKannada ? 'ENG' : 'ಕನ್ನಡ',
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primaryIndigo),
-            ),
-          ),
           IconButton(
-            tooltip: 'Finish Quiz',
+            tooltip: _quizLang == 'hi' ? 'क्विज़ समाप्त करें' : (_quizLang == 'kn' ? 'ರಸಪ್ರಶ್ನೆ ಮುಗಿಸಿ' : 'Finish Quiz'),
             icon: const Icon(Icons.close_rounded),
             onPressed: _answeredQuestionIds.isNotEmpty ? _finishQuiz : () => Navigator.pop(context),
           ),
@@ -230,6 +287,24 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _buildTrilingualToggle(),
+              const SizedBox(height: 14),
+              if (!hasTranslation) ...[
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
+                  ),
+                  child: const Text(
+                    'इस पैक के लिए हिंदी अनुवाद उपलब्ध नहीं है — अंग्रेज़ी दिखाई जा रही है। (Hindi translation unavailable for this pack; showing English.)',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF92400E), fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
               // Header Row: Difficulty Badge & Adaptive AI Tag
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -312,7 +387,7 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
               // Multiple-Choice Options
               ...q.options.map((opt) {
                 final isSelected = _selectedOptionId == opt.id;
-                final optText = _showKannada ? opt.optionTextKn : opt.optionText;
+                final optText = opt.localizedText(_quizLang);
 
                 Color optBorder = const Color(0xFFE2E8F0);
                 Color optBg = Colors.white;
@@ -392,7 +467,11 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
                 TextButton.icon(
                   onPressed: () => setState(() => _showHint = !_showHint),
                   icon: const Icon(Icons.lightbulb_outline_rounded, size: 18, color: AppColors.warmYellow),
-                  label: Text(_showHint ? 'Hide Hint' : loc.translate('hint')),
+                  label: Text(
+                    _showHint
+                        ? (_quizLang == 'hi' ? 'संकेत छिपाएं' : (_quizLang == 'kn' ? 'ಸುಳಿವು ಮರೆಮಾಡಿ' : 'Hide Hint'))
+                        : loc.translateFor('hint', _quizLang),
+                  ),
                 ),
                 if (_showHint)
                   Container(
@@ -424,7 +503,7 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
               if (!_isAnswerSubmitted)
                 ElevatedButton(
                   onPressed: _selectedOptionId != null ? _submitAnswer : null,
-                  child: Text(loc.translate('submit_answer')),
+                  child: Text(loc.translateFor('submit_answer', _quizLang)),
                 )
               else
                 Row(
@@ -432,7 +511,11 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: _finishQuiz,
-                        child: const Text('Finish Session'),
+                        child: Text(
+                          _quizLang == 'hi'
+                              ? 'सत्र समाप्त करें'
+                              : (_quizLang == 'kn' ? 'ಸೆಷನ್ ಮುಗಿಸಿ' : 'Finish Session'),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -440,7 +523,7 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
                       flex: 2,
                       child: ElevatedButton(
                         onPressed: _loadNextAdaptiveQuestion,
-                        child: Text(loc.translate('next_question')),
+                        child: Text(loc.translateFor('next_question', _quizLang)),
                       ),
                     ),
                   ],
@@ -517,7 +600,13 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
               ),
               const SizedBox(width: 10),
               Text(
-                isCorrect ? 'Correct! Keep it up!' : 'Not quite right. Let\'s learn why:',
+                isCorrect
+                    ? (_quizLang == 'hi'
+                        ? 'सही उत्तर! बहुत बढ़िया!'
+                        : (_quizLang == 'kn' ? 'ಸರಿ ಉತ್ತರ! ಶಭಾಷ್!' : 'Correct! Keep it up!'))
+                    : (_quizLang == 'hi'
+                        ? 'बिल्कुल सही नहीं है। आइए कारण समझें:'
+                        : (_quizLang == 'kn' ? 'ಸರಿಯಲ್ಲ. ಕಾರಣವನ್ನು ತಿಳಿಯೋಣ:' : 'Not quite right. Let\'s learn why:')),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
@@ -538,7 +627,7 @@ class _AdaptiveQuizScreenState extends ConsumerState<AdaptiveQuizScreen> {
 
   Widget _buildExplainableAiCard() {
     final bkt = _lastBktResult!;
-    final reason = _showKannada ? bkt.explainableReasonKn : bkt.explainableReason;
+    final reason = _quizLang == 'kn' ? bkt.explainableReasonKn : bkt.explainableReason;
 
     return Container(
       padding: const EdgeInsets.all(16),

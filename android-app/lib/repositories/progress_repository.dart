@@ -85,7 +85,7 @@ class ProgressRepository {
     // 4. Learning streak calculation from attempts
     final streakDays = await _calculateStreakDays(studentId);
 
-    // 5. Topic summaries
+    // 5. Topic summaries (scoped strictly to the student's primary class)
     final topicRows = await db.rawQuery('''
       SELECT 
         t.id as topic_id,
@@ -97,9 +97,10 @@ class ProgressRepository {
       JOIN subjects s ON t.subject_id = s.id
       LEFT JOIN skills sk ON sk.topic_id = t.id
       LEFT JOIN mastery m ON m.skill_id = sk.id AND m.student_id = ?
+      WHERE s.class_id = (SELECT class_id FROM students WHERE id = ?)
       GROUP BY t.id
       ORDER BY avg_mastery ASC
-    ''', [studentId]);
+    ''', [studentId, studentId]);
 
     final topicSummaries = topicRows.map((r) {
       final avgM = (r['avg_mastery'] as num).toDouble();

@@ -1,0 +1,112 @@
+[
+  {
+    "chapter_id": "c07_math_ch01",
+    "class_id": "class_7",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Large Numbers, Arithmetic & Algebraic Expressions. Work with Lakhs and Crores, evaluate arithmetic expressions using brackets/order of operations, and write algebraic expressions using letters like x, n. Key example: If a notebook costs ₹20, cost of n notebooks is 20n. Remember to avoid this mistake: Evaluating left-to-right blindly: 2 + 3 × 4 = 2 + 12 = 14, NOT 20.",
+    "kn_script": "ದೊಡ್ಡ ಸಂಖ್ಯೆಗಳು, ಅಂಕಗಣಿತ ಮತ್ತು ಅಕ್ಷರ-ಸಂಖ್ಯೆಗಳ ಉಕ್ತಿಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಲಕ್ಷ ಮತ್ತು ಕೋಟಿ ಸಂಖ್ಯೆಗಳು, ಆವರಣ ಚಿಹ್ನೆಗಳೊಂದಿಗೆ ಅಂಕಗಣಿತದ ಉಕ್ತಿಗಳು ಮತ್ತು ಅಕ್ಷರ-ಸಂಖ್ಯೆಗಳ (Algebraic) ಉಕ್ತಿಗಳನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: ಒಂದು ಪುಸ್ತಕದ ಬೆಲೆ ₹20 ಆದರೆ, n ಪುಸ್ತಕಗಳ ಬೆಲೆ 20n. ಗಮನಿಸಿ: 2 + 3 × 4 ಅನ್ನು 5 × 4 = 20 ಎಂದು ತಪ್ಪಾಗಿ ಮಾಡುವುದು.",
+    "target_en_file": "audio/en/c07_math_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c07_math_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c07_math_ch02",
+    "class_id": "class_7",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Decimals & Operations with Fractions. Decimals represent tenths (0.1), hundredths (0.01). Multiply fractions by multiplying numerators and denominators; divide by multiplying by reciprocal. Key example: (2/3) × (3/4) = 6/12 = 1/2. Remember to avoid this mistake: Thinking 0.5 < 0.25 because 5 < 25 (actually 0.50 > 0.25).",
+    "kn_script": "ದಶಮಾಂಶಗಳು ಮತ್ತು ಭಿನ್ನರಾಶಿಗಳೊಂದಿಗೆ ಕ್ರಿಯೆಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ದಶಮಾಂಶಗಳು ಹತ್ತನೇ (0.1) ಮತ್ತು ನೂರನೇ (0.01) ಭಾಗಗಳನ್ನು ತೋರಿಸುತ್ತವೆ. ಭಿನ್ನರಾಶಿಗಳ ಗುಣಾಕಾರ ಮತ್ತು ಭಾಗಾಕಾರ ನಿಯಮ ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: (2/3) × (3/4) = 6/12 = 1/2. ಗಮನಿಸಿ: 0.5 ಕ್ಕಿಂತ 0.25 ದೊಡ್ಡದು ಎಂದು ತಪ್ಪಾಗಿ ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c07_math_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c07_math_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c07_math_ch03",
+    "class_id": "class_7",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Parallel Lines, Transversals & Triangles. Parallel lines never meet. When a transversal cuts parallel lines, corresponding and alternate interior angles are equal. Sum of angles in any triangle is 180°. Key example: If two angles of a triangle are 60° and 70°, the third is 180° - 130° = 50°. Remember to avoid this mistake: Thinking a triangle can have two 90° angles.",
+    "kn_script": "ಸಮಾಂತರ ರೇಖೆಗಳು ಮತ್ತು ತ್ರಿಭುಜಗಳು (Lines & Triangles) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಸಮಾಂತರ ರೇಖೆಗಳು ಎಂದಿಗೂ ಸಂಧಿಸುವುದಿಲ್ಲ. ತ್ರಿಭುಜದ ಮೂರು ಒಳಕೋನಗಳ ಮೊತ್ತ ಯಾವಾಗಲೂ 180° ಆಗಿರುತ್ತದೆ. ಉದಾಹರಣೆ: ತ್ರಿಭುಜದ ಎರಡು ಕೋನಗಳು 60° ಮತ್ತು 70° ಆದರೆ, ಮೂರನೇ ಕೋನ 50°. ಗಮನಿಸಿ: ತ್ರಿಭುಜದಲ್ಲಿ ಎರಡು 90° ಕೋನಗಳಿರಬಹುದು ಎಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c07_math_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c07_math_ch03_summary.mp3"
+  },
+  {
+    "chapter_id": "c07_sci_ch01",
+    "class_id": "class_7",
+    "subject": "Science",
+    "audio_status": "pending",
+    "en_script": "Welcome to Acids, Bases and Neutral Substances. Acids taste sour and turn blue litmus red. Bases feel soapy, taste bitter, and turn red litmus blue. Neutralisation forms salt and water. Key example: Antacids (a mild base) neutralise excess stomach acid during acidity. Remember to avoid this mistake: Tasting unknown laboratory chemicals to check if they are acidic.",
+    "kn_script": "ಆಮ್ಲೀಯ, ಪ್ರತ್ಯಾಮ್ಲೀಯ ಮತ್ತು ತಟಸ್ಥ ವಸ್ತುಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಆಮ್ಲಗಳು ಹುಳಿಯಾಗಿದ್ದು ನೀಲಿ ಲಿಟ್ಮಸ್ ಅನ್ನು ಕೆಂಪು ಮಾಡುತ್ತವೆ. ಪ್ರತ್ಯಾಮ್ಲಗಳು ಕಹಿಯಾಗಿದ್ದು ಕೆಂಪು ಲಿಟ್ಮಸ್ ಅನ್ನು ನೀಲಿ ಮಾಡುತ್ತವೆ. ಉದಾಹರಣೆ: ಹೊಟ್ಟೆ ಉರಿ ಕಡಿಮೆ ಮಾಡಲು ಆಂಟಾಸಿಡ್ (ಪ್ರತ್ಯಾಮ್ಲ) ಬಳಸುತ್ತಾರೆ. ಗಮನಿಸಿ: ಪ್ರಯೋಗಾಲಯದ ರಾಸಾಯನಿಕಗಳನ್ನು ರುಚಿ ನೋಡಿ ಪರೀಕ್ಷಿಸುವುದು (ಅಪಾಯಕಾರಿ!).",
+    "target_en_file": "audio/en/c07_sci_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c07_sci_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c07_sci_ch02",
+    "class_id": "class_7",
+    "subject": "Science",
+    "audio_status": "pending",
+    "en_script": "Welcome to Electricity: Circuits & Components. An electric circuit needs a cell, switch, and load (bulb) connected by conductors. Conductors allow current; insulators block it. Key example: Electric wires have copper inside (conductor) and plastic outside (insulator for safety). Remember to avoid this mistake: Thinking an 'open' switch means the bulb is ON (in circuits, 'closed' = ON, 'open' = OFF).",
+    "kn_script": "ವಿದ್ಯುಚ್ಛಕ್ತಿ: ಮಂಡಲಗಳು ಮತ್ತು ಅದರ ಘಟಕಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ವಿದ್ಯುತ್ ಮಂಡಲದಲ್ಲಿ ಕೋಶ (Cell), ಸ್ವಿಚ್ ಮತ್ತು ಬಲ್ಬ್ ವಾಹಕ ತಂತಿಗಳಿಂದ ಜೋಡಿಸಲ್ಪಟ್ಟಿರುತ್ತವೆ. ವಾಹಕಗಳು ವಿದ್ಯುತ್ ಹರಿಸುತ್ತವೆ; ಅವಾಹಕಗಳು ತಡೆಯುತ್ತವೆ. ಉದಾಹರಣೆ: ವಿದ್ಯುತ್ ತಂತಿಗಳ ಒಳಗೆ ತಾಮ್ರ (ವಾಹಕ) ಮತ್ತು ಹೊರಗೆ ಸುರಕ್ಷತೆಗಾಗಿ ಪ್ಲಾಸ್ಟಿಕ್ (ಅವಾಹಕ) ಇರುತ್ತದೆ. ಗಮನಿಸಿ: ಓಪನ್ ಸ್ವಿಚ್ ಎಂದರೆ ಬಲ್ಬ್ ON ಎಂದು ತಪ್ಪಾಗಿ ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c07_sci_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c07_sci_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c07_sci_ch03",
+    "class_id": "class_7",
+    "subject": "Science",
+    "audio_status": "pending",
+    "en_script": "Welcome to Metals, Non-metals & Physical/Chemical Changes. Metals are lustrous, malleable, and good conductors. Physical changes (melting ice) are reversible without new substances; chemical changes (rusting) form new substances. Key example: Painting or galvanising iron prevents rust by blocking air and moisture. Remember to avoid this mistake: Thinking dissolving sugar in water is a chemical change (it is physical, sugar can be recovered).",
+    "kn_script": "ಲೋಹಗಳು-ಅಲೋಹಗಳು ಮತ್ತು ಭೌತ-ರಾಸಾಯನಿಕ ಬದಲಾವಣೆಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಲೋಹಗಳು ಹೊಳಪು ಮತ್ತು ವಾಹಕ ಗುಣ ಹೊಂದಿವೆ. ಭೌತ ಬದಲಾವಣೆಯಲ್ಲಿ ಹೊಸ ವಸ್ತು ಉಂಟಾಗುವುದಿಲ್ಲ; ರಾಸಾಯನಿಕ ಬದಲಾವಣೆಯಲ್ಲಿ (ತುಕ್ಕು ಹಿಡಿಯುವುದು) ಹೊಸ ವಸ್ತು ಉಂಟಾಗುತ್ತದೆ. ಉದಾಹರಣೆ: ಕಬ್ಬಿಣಕ್ಕೆ ಬಣ್ಣ ಬಳಿಯುವುದರಿಂದ ಗಾಳಿ ಮತ್ತು ತೇವಾಂಶ ತಡೆದು ತುಕ್ಕು ನಿಲ್ಲಿಸಬಹುದು. ಗಮನಿಸಿ: ನೀರಿನಲ್ಲಿ ಸಕ್ಕರೆ ಕರಗುವುದು ರಾಸಾಯನಿಕ ಬದಲಾವಣೆ ಎಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c07_sci_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c07_sci_ch03_summary.mp3"
+  },
+  {
+    "chapter_id": "c07_ss_ch01",
+    "class_id": "class_7",
+    "subject": "Social Science",
+    "audio_status": "pending",
+    "en_script": "Welcome to Modern India, Mysore State & Bhakti-Sufi. Explore the arrival of Europeans, British rule, Wodeyars/Hyder/Tipu of Mysore, and social harmony taught by Bhakti & Sufi saints. Key example: Krishnaraja Wodeyar IV developed Mysore into a model progressive state. Remember to avoid this mistake: Confusing the Battle of Plassey (1757) with Buxar (1764).",
+    "kn_script": "ಮೈಸೂರು ಸಂಸ್ಥಾನ, ಬ್ರಿಟಿಷ್ ಆಳ್ವಿಕೆ ಮತ್ತು ಭಕ್ತಿ-ಸೂಫಿ ಪರಂಪರೆ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಯುರೋಪಿಯನ್ನರ ಆಗಮನ, ಬ್ರಿಟಿಷ್ ಆಳ್ವಿಕೆ, ಮೈಸೂರು ಸಂಸ್ಥಾನ ಹಾಗೂ ಭಕ್ತಿ ಮತ್ತು ಸೂಫಿ ಸಂತರ ಸಾಮರಸ್ಯದ ಸಂದೇಶವನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: ನಾಲ್ವಡಿ ಕೃಷ್ಣರಾಜ ಒಡೆಯರ್ ಮೈಸೂರನ್ನು ಮಾದರಿ ರಾಜ್ಯವನ್ನಾಗಿ ಅಭಿವೃದ್ಧಿಪಡಿಸಿದರು. ಗಮನಿಸಿ: ಪ್ಲಾಸಿ ಕದನ (1757) ಮತ್ತು ಬಕ್ಸಾರ್ ಕದನ (1764) ವರ್ಷಗಳನ್ನು ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "target_en_file": "audio/en/c07_ss_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c07_ss_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c07_ss_ch02",
+    "class_id": "class_7",
+    "subject": "Social Science",
+    "audio_status": "pending",
+    "en_script": "Welcome to Legislature, Executive, Judiciary & Americas. India's government has three organs: Legislature (makes laws), Executive (implements laws), Judiciary (protects justice). Study India's physical divisions and North/South America. Key example: The Amazon River in South America is the largest river by water volume. Remember to avoid this mistake: Confusing the Legislature (makes laws) with the Executive (implements laws).",
+    "kn_script": "ಶಾಸಕಾಂಗ, ಕಾರ್ಯಾಂಗ, ನ್ಯಾಯಾಂಗ ಮತ್ತು ಅಮೇರಿಕ ಖಂಡಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಸರ್ಕಾರದ 3 ಅಂಗಗಳು: ಶಾಸಕಾಂಗ (ಕಾನೂನು ರಚನೆ), ಕಾರ್ಯಾಂಗ (ಜಾರಿ) ಮತ್ತು ನ್ಯಾಯಾಂಗ (ನ್ಯಾಯ ರಕ್ಷಣೆ). ಭಾರತ ಮತ್ತು ಅಮೇರಿಕ ಖಂಡಗಳ ಭೂಗೋಳ ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: ದಕ್ಷಿಣ ಅಮೇರಿಕದ ಅಮೆಜಾನ್ ನದಿಯು ಜಗತ್ತಿನ ಅತಿ ದೊಡ್ಡ ನದಿಯಾಗಿದೆ. ಗಮನಿಸಿ: ಶಾಸಕಾಂಗ ಮತ್ತು ಕಾರ್ಯಾಂಗದ ಕಾರ್ಯಗಳನ್ನು ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "target_en_file": "audio/en/c07_ss_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c07_ss_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c07_eng_ch01",
+    "class_id": "class_7",
+    "subject": "English (SL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to Healthy Life, Avoid Plastics, Ekalavya & Leg Trap. Practice antonyms, suffixes, silent letters, types of sentences, and past tense/articles from Class 7 English Units 1–4. Key example: 'How clean the village is!' is an Exclamatory sentence. Remember to avoid this mistake: Using 'a' before 'honest' ('an honest' because 'h' is silent).",
+    "kn_script": "ಘಟಕ 1-4: ಆರೋಗ್ಯಕರ ಜೀವನ, ಪ್ಲಾಸ್ಟಿಕ್ ತ್ಯಜಿಸಿ, ಏಕಲವ್ಯ ಮತ್ತು ಧೈರ್ಯ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ವಿರುದ್ಧ ಪದಗಳು, ಪ್ರತ್ಯಯಗಳು, ಮೌನ ಅಕ್ಷರಗಳು, ವಾಕ್ಯಗಳ ವಿಧಗಳು ಮತ್ತು ಭೂತಕಾಲ/ಉಪಪದಗಳನ್ನು ಅಭ್ಯಾಸ ಮಾಡಿ. ಉದಾಹರಣೆ: 'How clean the village is!' ಎಂಬುದು ಭಾವಸೂಚಕ ವಾಕ್ಯ. ಗಮನಿಸಿ: 'honest' ಮುಂದೆ 'a' ಬಳಸುವುದು (ಸರಿಯಾದದ್ದು 'an honest').",
+    "target_en_file": "audio/en/c07_eng_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c07_eng_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c07_kan_ch01",
+    "class_id": "class_7",
+    "subject": "Kannada (FL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to ಪುಟ್ಟಜ್ಜಿ ಕತೆ ಹೇಳು, ಸೀನ ಸೆಟ್ಟರು, ಹುತ್ತರಿ ಹಾಡು. ನಾ. ಡಿಸೋಜ ಅವರ 'ಪುಟ್ಟಜ್ಜಿ ಕತೆ ಹೇಳು' ಪಾಠದ ಕಥಾಸಾರ, ಪಂಜೆ ಮಂಗೇಶರಾವ್ ಅವರ 'ಹುತ್ತರಿ ಹಾಡು' ಹಾಗೂ ಕನ್ನಡ ವ್ಯಾಕರಣ. Key example: 'ಪುಟ್ಟಜ್ಜಿ ಪುಟ್ಟಜ್ಜಿ ಕತೆ ಹೇಳು' ಪಾಠದಲ್ಲಿ ಮಕ್ಕಳ ಕಥೆ ಕೇಳುವ ಆಸಕ್ತಿಯನ್ನು ವರ್ಣಿಸಲಾಗಿದೆ. Remember to avoid this mistake: ಸಂಧಿ ಮತ್ತು ತತ್ಸಮ-ತದ್ಭವ ನಿಯಮಗಳನ್ನು ಮರೆಯುವುದು.",
+    "kn_script": "ಪುಟ್ಟಜ್ಜಿ ಪುಟ್ಟಜ್ಜಿ ಕತೆ ಹೇಳು, ಸೀನ ಸೆಟ್ಟರು, ಹುತ್ತರಿ ಹಾಡು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ನಾ. ಡಿಸೋಜ ಅವರ 'ಪುಟ್ಟಜ್ಜಿ ಕತೆ ಹೇಳು' ಪಾಠದ ಕಥಾಸಾರ, ಪಂಜೆ ಮಂಗೇಶರಾವ್ ಅವರ 'ಹುತ್ತರಿ ಹಾಡು' ಹಾಗೂ ಕನ್ನಡ ವ್ಯಾಕರಣ. ಉದಾಹರಣೆ: Describes children's love for folk stories. ಗಮನಿಸಿ: Forgetting Tatsama-Tadbhava pairs.",
+    "target_en_file": "audio/en/c07_kan_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c07_kan_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c07_hin_ch01",
+    "class_id": "class_7",
+    "subject": "Hindi (TL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to पढ़ना है जी पढ़ना है, सुनो मेरी कहानी, गिनती (50-70). Revise Class 7 Hindi lessons: importance of education ('पढ़ना है जी पढ़ना है'), environment ('सुनो मेरी कहानी'), national symbols, and counting 50–70. Key example: भारत का राष्ट्रीय पक्षी मोर है (India's national bird is the Peacock). Remember to avoid this mistake: Confusing साठ (60) with सत्तर (70) or पचास (50).",
+    "kn_script": "ಹಿಂದಿ: ಓದುವ ಮಹತ್ವ, ಪರಿಸರ ಜಾಗೃತಿ ಮತ್ತು ಎಣಿಕೆ (50-70) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. 7ನೇ ತರಗತಿ ಹಿಂದಿ ಪಾಠಗಳು: ಶಿಕ್ಷಣದ ಮಹತ್ವ, ಪರಿಸರ ಜಾಗೃತಿ, ರಾಷ್ಟ್ರೀಯ ಚಿಹ್ನೆಗಳು ಮತ್ತು 50–70 ಎಣಿಕೆ ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: ಭಾರತದ ರಾಷ್ಟ್ರೀಯ ಪಕ್ಷಿ ನವಿಲು (मोर). ಗಮನಿಸಿ: साठ (60) ಮತ್ತು सत्तर (70) ನಡುವೆ ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "target_en_file": "audio/en/c07_hin_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c07_hin_ch01_summary.mp3"
+  }
+]

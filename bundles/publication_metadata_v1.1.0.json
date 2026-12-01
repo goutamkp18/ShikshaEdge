@@ -1,0 +1,116 @@
+[
+  {
+    "bundle_id": "bundle_class_03_v1",
+    "class_id": "class_3",
+    "grade": 3,
+    "version": "1.1.0",
+    "zip_filename": "class_03_v1.1.0.zip",
+    "storage_path": "class_03/v1.1.0/class_03.zip",
+    "file_size_bytes": 135328,
+    "sha256": "b3db9159387ad919230bedd60b50e8b22b6c4b14ab1bfd0ee3db66d253278877",
+    "chapter_count": 26,
+    "question_count": 390,
+    "revision_page_count": 26,
+    "audio_count": 0,
+    "curriculum_coverage": "Complete: Mathematics (Parts 1 & 2), EVS (Parts 1 & 2); Part 1 Only: English (SL), Kannada (FL)",
+    "included_subjects": [
+      "Mathematics",
+      "Environmental Studies",
+      "English (SL)",
+      "Kannada (FL)"
+    ],
+    "status": "published"
+  },
+  {
+    "bundle_id": "bundle_class_04_v1",
+    "class_id": "class_4",
+    "grade": 4,
+    "version": "1.1.0",
+    "zip_filename": "class_04_v1.1.0.zip",
+    "storage_path": "class_04/v1.1.0/class_04.zip",
+    "file_size_bytes": 65319,
+    "sha256": "545f7a07c9603e0b0e9b1810943ab34003b27a92947b26f2a32b8e33add69252",
+    "chapter_count": 12,
+    "question_count": 180,
+    "revision_page_count": 12,
+    "audio_count": 0,
+    "curriculum_coverage": "Part 1 Only (Partial Annual Syllabus: Mathematics, EVS, English SL, Kannada FL)",
+    "included_subjects": [
+      "Mathematics",
+      "Environmental Studies",
+      "English (SL)",
+      "Kannada (FL)"
+    ],
+    "status": "published"
+  },
+  {
+    "bundle_id": "bundle_class_05_v1",
+    "class_id": "class_5",
+    "grade": 5,
+    "version": "1.1.0",
+    "zip_filename": "class_05_v1.1.0.zip",
+    "storage_path": "class_05/v1.1.0/class_05.zip",
+    "file_size_bytes": 64930,
+    "sha256": "99b48c7633b6c8ce51fcc81055f981cbba48ac8b65de95a319b7aa081e474c43",
+    "chapter_count": 12,
+    "question_count": 180,
+    "revision_page_count": 12,
+    "audio_count": 0,
+    "curriculum_coverage": "Part 1 Only (Partial Annual Syllabus: Mathematics, EVS, English SL, Kannada FL)",
+    "included_subjects": [
+      "Mathematics",
+      "Environmental Studies",
+      "English (SL)",
+      "Kannada (FL)"
+    ],
+    "status": "published"
+  },
+  {
+    "bundle_id": "bundle_class_06_v1",
+    "class_id": "class_6",
+    "grade": 6,
+    "version": "1.1.0",
+    "zip_filename": "class_06_v1.1.0.zip",
+    "storage_path": "class_06/v1.1.0/class_06.zip",
+    "file_size_bytes": 63697,
+    "sha256": "10f688579cd82946009d3a5cd51f424ee2f6e76e1a272ed465ca1a94c5a7a7d2",
+    "chapter_count": 11,
+    "question_count": 165,
+    "revision_page_count": 11,
+    "audio_count": 0,
+    "curriculum_coverage": "Part 1 Only (Partial Annual Syllabus: Maths, Science, Social Science, English TL, Kannada FL, Hindi TL)",
+    "included_subjects": [
+      "Mathematics",
+      "Science",
+      "Social Science",
+      "English (TL)",
+      "Kannada (FL)",
+      "Hindi (TL)"
+    ],
+    "status": "published"
+  },
+  {
+    "bundle_id": "bundle_class_07_v1",
+    "class_id": "class_7",
+    "grade": 7,
+    "version": "1.1.0",
+    "zip_filename": "class_07_v1.1.0.zip",
+    "storage_path": "class_07/v1.1.0/class_07.zip",
+    "file_size_bytes": 63309,
+    "sha256": "5acef6480a562e3addf587c5376e0c90a130868d8cf80493e850b9f285801b8e",
+    "chapter_count": 11,
+    "question_count": 165,
+    "revision_page_count": 11,
+    "audio_count": 0,
+    "curriculum_coverage": "Part 1 Only (Partial Annual Syllabus: Maths, Science, Social Science, English SL, Kannada FL, Hindi TL)",
+    "included_subjects": [
+      "Mathematics",
+      "Science",
+      "Social Science",
+      "English (SL)",
+      "Kannada (FL)",
+      "Hindi (TL)"
+    ],
+    "status": "published"
+  }
+]

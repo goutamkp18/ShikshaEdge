@@ -1,0 +1,262 @@
+[
+  {
+    "chapter_id": "c03_math_ch01",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Shapes and Spatial Understanding. Plane shapes (circle, square, triangle, rectangle) and solid shapes (cube, cuboid, sphere, cone, cylinder) have distinct corners, edges, and faces. Key example: A dice is shaped like a cube with 6 flat square faces, 12 edges, and 8 corners. Remember to avoid this mistake: Confusing a square (2D flat) with a cube (3D solid), or thinking a circle has 1 corner.",
+    "kn_script": "ಆಕೃತಿಗಳು (Shapes) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಸಮತಲ ಆಕೃತಿಗಳು (ವೃತ್ತ, ಚೌಕ, ತ್ರಿಭುಜ, ಆಯತ) ಮತ್ತು ಘನಾಕೃತಿಗಳು (ಘನ, ಆಯತಘನ, ಗೋಳ, ಶಂಕು, ಸಿಲಿಂಡರ್) ತಮ್ಮದೇ ಆದ ಮೂಲೆಗಳು, ಅಂಚುಗಳು ಮತ್ತು ಮುಖಗಳನ್ನು ಹೊಂದಿರುತ್ತವೆ. ಉದಾಹರಣೆ: ಒಂದು ದಾಳವು ಘನದ ಆಕಾರದಲ್ಲಿದ್ದು 6 ಚೌಕಾಕಾರದ ಮುಖಗಳು, 12 ಅಂಚುಗಳು ಮತ್ತು 8 ಮೂಲೆಗಳನ್ನು ಹೊಂದಿದೆ. ಗಮನಿಸಿ: ಚೌಕ (2D ಸಮತಲ) ಮತ್ತು ಘನ (3D) ನಡುವೆ ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು ಅಥವಾ ವೃತ್ತಕ್ಕೆ 1 ಮೂಲೆ ಇದೆ ಎಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_math_ch02",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to 3-Digit Numbers & Place Value. 3-digit numbers range from 100 to 999 using Hundreds, Tens, and Ones places. Key example: In 472: 4 is in Hundreds (400), 7 is in Tens (70), and 2 is in Ones (2). Remember to avoid this mistake: Writing 300 + 40 + 5 as 300405 instead of 345.",
+    "kn_script": "ಸಂಖ್ಯೆಗಳು (Numbers) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಮೂರಂಕಿ ಸಂಖ್ಯೆಗಳು ನೂರು, ಹತ್ತು ಮತ್ತು ಬಿಡಿ ಸ್ಥಾನಗಳನ್ನು ಬಳಸಿ 100 ರಿಂದ 999 ರವರೆಗೆ ಇರುತ್ತವೆ. ಉದಾಹರಣೆ: 472 ರಲ್ಲಿ: 4 ನೂರರ ಸ್ಥಾನ (400), 7 ಹತ್ತರ ಸ್ಥಾನ (70), ಮತ್ತು 2 ಬಿಡಿ ಸ್ಥಾನದಲ್ಲಿದೆ (2). ಗಮನಿಸಿ: 300 + 40 + 5 ಅನ್ನು 345 ಬದಲಿಗೆ 300405 ಎಂದು ಬರೆಯುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_math_ch03",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Addition of 3-Digit Numbers. Add Ones first, then Tens, then Hundreds. Carry over when a column sum is 10 or more. Key example: 245 + 138: 5+8=13 (write 3, carry 1); 4+3+1=8; 2+1=3 -> 383. Remember to avoid this mistake: Forgetting to add the carried-over 1 to the next column.",
+    "kn_script": "ಸಂಕಲನ (Addition) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಮೊದಲು ಬಿಡಿ, ನಂತರ ಹತ್ತು, ಆಮೇಲೆ ನೂರರ ಸ್ಥಾನಗಳನ್ನು ಕೂಡಿರಿ. ಮೊತ್ತ 10 ಅಥವಾ ಹೆಚ್ಚಾದರೆ ದಶಕ (carry) ತೆಗೆದುಕೊಳ್ಳಿ. ಉದಾಹರಣೆ: 245 + 138: 5+8=13 (3 ಬರೆಯಿರಿ, 1 ದಶಕ); 4+3+1=8; 2+1=3 -> 383. ಗಮನಿಸಿ: ಮುಂದಿನ ಸ್ಥಾನಕ್ಕೆ ತಂದ ದಶಕ 1 ಅನ್ನು ಕೂಡಲು ಮರೆಯುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch03_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_math_ch04",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Subtraction of 3-Digit Numbers. Subtract from Ones to Hundreds. Borrow 1 ten (= 10 ones) when the top digit is smaller. Key example: 352 - 127: Borrow 1 ten -> 12-7=5; 4-2=2; 3-1=2 -> 225. Remember to avoid this mistake: Subtracting the smaller top digit from the bigger bottom digit instead of borrowing.",
+    "kn_script": "ವ್ಯವಕಲನ (Subtraction) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಬಿಡಿಯಿಂದ ನೂರರವರೆಗೆ ಕಳೆಯಿರಿ. ಮೇಲಿನ ಅಂಕಿ ಚಿಕ್ಕದಾಗಿದ್ದರೆ ಪಕ್ಕದ ಸ್ಥಾನದಿಂದ 1 ದಶಕ ಸಾಲ ಪಡೆಯಿರಿ. ಉದಾಹರಣೆ: 352 - 127: 1 ಹತ್ತು ಸಾಲ -> 12-7=5; 4-2=2; 3-1=2 -> 225. ಗಮನಿಸಿ: ಸಾಲ ಪಡೆಯದೆ ಕೆಳಗಿನ ದೊಡ್ಡ ಅಂಕಿಯಿಂದ ಮೇಲಿನ ಚಿಕ್ಕ ಅಂಕಿಯನ್ನು ಕಳೆಯುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch04_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch04_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_math_ch05",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Multiplication Basics. Multiplication is quick repeated addition of equal groups. Any number × 0 = 0, and × 1 = same number. Key example: 5 plates with 6 laddoos each = 5 × 6 = 30 laddoos. Remember to avoid this mistake: Thinking 7 × 0 = 7 instead of 0.",
+    "kn_script": "ಗುಣಾಕಾರ (Multiplication) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಗುಣಾಕಾರ ಎಂದರೆ ಸಮಾನ ಗುಂಪುಗಳ ಪುನರಾವರ್ತಿತ ಸಂಕಲನ. ಯಾವುದೇ ಸಂಖ್ಯೆ × 0 = 0, ಮತ್ತು × 1 = ಅದೇ ಸಂಖ್ಯೆ. ಉದಾಹರಣೆ: 5 ತಟ್ಟೆಗಳಲ್ಲಿ ತಲಾ 6 ಲಡ್ಡುಗಳಿದ್ದರೆ = 5 × 6 = 30 ಲಡ್ಡುಗಳು. ಗಮನಿಸಿ: 7 × 0 = 7 ಎಂದು ತಪ್ಪಾಗಿ ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch05_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch05_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_math_ch06",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Division & Equal Sharing. Division means sharing equally or repeated subtraction. It is the inverse of multiplication. Key example: 18 pencils shared equally among 3 friends -> 18 ÷ 3 = 6 pencils each. Remember to avoid this mistake: Confusing 12 ÷ 3 with 12 - 3.",
+    "kn_script": "ಭಾಗಾಕಾರ (Division) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಭಾಗಾಕಾರ ಎಂದರೆ ಸಮಾನವಾಗಿ ಹಂಚುವುದು ಅಥವಾ ಪುನರಾವರ್ತಿತ ವ್ಯವಕಲನ. ಇದು ಗುಣಾಕಾರದ ವಿರುದ್ಧ ಕ್ರಿಯೆ. ಉದಾಹರಣೆ: 18 ಪೆನ್ಸಿಲ್‌ಗಳನ್ನು 3 ಸ್ನೇಹಿತರಿಗೆ ಸಮಾನವಾಗಿ ಹಂಚಿದರೆ -> 18 ÷ 3 = ತಲಾ 6 ಪೆನ್ಸಿಲ್‌ಗಳು. ಗಮನಿಸಿ: 12 ÷ 3 ಅನ್ನು 12 - 3 ಎಂದು ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch06_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch06_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_math_ch07",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Mental Arithmetic. Add and subtract multiples of 10 and 100 quickly in your head by breaking numbers into tens and ones. Key example: To add 43 + 25 mentally: 40+20=60, 3+5=8 -> 68. Remember to avoid this mistake: Miscounting zeros when adding multiples of 100.",
+    "kn_script": "ಮಾನಸಿಕ ಲೆಕ್ಕಾಚಾರ (Mental Arithmetic) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಸಂಖ್ಯೆಗಳನ್ನು ಹತ್ತು ಮತ್ತು ಬಿಡಿಗಳಾಗಿ ವಿಭಜಿಸಿ ಮನಸ್ಸಿನಲ್ಲೇ ವೇಗವಾಗಿ ಕೂಡುವುದು ಮತ್ತು ಕಳೆಯುವುದು. ಉದಾಹರಣೆ: 43 + 25 ಮನಸ್ಸಿನಲ್ಲೇ ಕೂಡಲು: 40+20=60, 3+5=8 -> 68. ಗಮನಿಸಿ: 100 ರ ಗುಣಕಗಳನ್ನು ಕೂಡಿಸುವಾಗ ಸೊನ್ನೆಗಳನ್ನು ತಪ್ಪಾಗಿ ಎಣಿಸುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch07_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch07_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_math_ch08",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Fractions (Half, Quarter, Three-Quarters). A fraction represents equal parts of a whole: 1/2 is half, 1/4 is one-quarter, and 3/4 is three-quarters. Key example: Cutting a roti into 4 equal pieces and eating 1 piece means you ate 1/4 of the roti. Remember to avoid this mistake: Calling unequal parts halves or quarters.",
+    "kn_script": "ಭಿನ್ನರಾಶಿ ಸಂಖ್ಯೆಗಳು (Fractions) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಭಿನ್ನರಾಶಿಯು ಒಂದು ಪೂರ್ಣ ವಸ್ತುವಿನ ಸಮಾನ ಭಾಗಗಳನ್ನು ತೋರಿಸುತ್ತದೆ: 1/2 ಎಂದರೆ ಅರ್ಧ, 1/4 ಎಂದರೆ ಕಾಲು, 3/4 ಎಂದರೆ ಮುಕ್ಕಾಲು. ಉದಾಹರಣೆ: ಒಂದು ರೊಟ್ಟಿಯನ್ನು 4 ಸಮಾನ ಭಾಗಗಳಾಗಿ ಕತ್ತರಿಸಿ 1 ಭಾಗ ತಿಂದರೆ 1/4 ಭಾಗ ತಿಂದಂತಾಗುತ್ತದೆ. ಗಮನಿಸಿ: ಅಸಮಾನ ಭಾಗಗಳನ್ನು ಅರ್ಧ ಅಥವಾ ಕಾಲು ಎಂದು ಕರೆಯುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch08_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch08_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_math_ch09",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Money (Rupees and Paise). Indian currency uses Rupees (₹) and Paise (p). 1 Rupee equals 100 Paise. Key example: Buying a ₹15 notebook and ₹5 pen costs ₹20 total. Remember to avoid this mistake: Thinking 1 Rupee equals 10 Paise instead of 100 Paise.",
+    "kn_script": "ಹಣ (Money) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಭಾರತೀಯ ಕರೆನ್ಸಿಯಲ್ಲಿ ರೂಪಾಯಿ (₹) ಮತ್ತು ಪೈಸೆ (p) ಬಳಸುತ್ತಾರೆ. 1 ರೂಪಾಯಿ = 100 ಪೈಸೆ. ಉದಾಹರಣೆ: ₹15 ಪುಸ್ತಕ ಮತ್ತು ₹5 ಪೆನ್ನು ಕೊಂಡರೆ ಒಟ್ಟು ₹20 ಆಗುತ್ತದೆ. ಗಮನಿಸಿ: 1 ರೂಪಾಯಿ = 100 ಪೈಸೆ ಬದಲಿಗೆ 10 ಪೈಸೆ ಎಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch09_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch09_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_math_ch10",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Measurements (Length, Weight, Time). Length is measured in cm/m, weight in g/kg, and time on a clock in hours and minutes. Key example: A pencil is measured in cm, while a classroom length is measured in metres. Remember to avoid this mistake: Reading the minute hand as the hour hand on an analog clock.",
+    "kn_script": "ಅಳತೆಗಳು - ಉದ್ದ, ತೂಕ, ಕಾಲ (Measurements) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಉದ್ದವನ್ನು ಸೆಂ.ಮೀ/ಮೀಟರ್‌ನಲ್ಲಿ, ತೂಕವನ್ನು ಗ್ರಾಂ/ಕೆ.ಜಿ ಯಲ್ಲಿ ಮತ್ತು ಸಮಯವನ್ನು ಗಂಟೆ/ನಿಮಿಷಗಳಲ್ಲಿ ಅಳೆಯುತ್ತಾರೆ. ಉದಾಹರಣೆ: ಪೆನ್ಸಿಲ್ ಉದ್ದವನ್ನು ಸೆಂ.ಮೀ ನಲ್ಲಿ ಮತ್ತು ತರಗತಿಯ ಉದ್ದವನ್ನು ಮೀಟರ್‌ನಲ್ಲಿ ಅಳೆಯುತ್ತಾರೆ. ಗಮನಿಸಿ: ಗಡಿಯಾರದಲ್ಲಿ ನಿಮಿಷದ ಮುಳ್ಳನ್ನು ಗಂಟೆಯ ಮುಳ್ಳು ಎಂದು ಓದುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch10_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch10_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_math_ch11",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Data Handling. Data handling collects, organizes, and reads information using tally marks and pictographs. Key example: If 🍎🍎🍎 = 3 apples and 🍌🍌🍌🍌🍌 = 5 bananas, bananas are more by 2. Remember to avoid this mistake: Forgetting to check the key (if 1 picture = 1 item or 2 items).",
+    "kn_script": "ದತ್ತಾಂಶ ನಿರ್ವಹಣೆ (Data Handling) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ದತ್ತಾಂಶ ನಿರ್ವಹಣೆಯು ಮಾಹಿತಿಯನ್ನು ಸಂಗ್ರಹಿಸಿ, ತಾಳೆ ಗುರುತು (tally) ಮತ್ತು ಚಿತ್ರನಕ್ಷೆಗಳ ಮೂಲಕ ತೋರಿಸುತ್ತದೆ. ಉದಾಹರಣೆ: 🍎🍎🍎 = 3 ಸೇಬು ಮತ್ತು 🍌🍌🍌🍌🍌 = 5 ಬಾಳೆಹಣ್ಣು ಆದರೆ, ಬಾಳೆಹಣ್ಣು 2 ಹೆಚ್ಚು ಇವೆ. ಗಮನಿಸಿ: ಚಿತ್ರನಕ್ಷೆಯಲ್ಲಿ ಒಂದು ಚಿತ್ರ ಎಷ್ಟು ವಸ್ತುಗಳಿಗೆ ಸಮ ಎಂಬ ಸೂಚಿಯನ್ನು ನೋಡಲು ಮರೆಯುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch11_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch11_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_math_ch12",
+    "class_id": "class_3",
+    "subject": "Mathematics",
+    "audio_status": "pending",
+    "en_script": "Welcome to Patterns. Patterns follow a repeating or growing rule using shapes, colours, or numbers. Key example: 5, 10, 15, 20, ___ -> Rule is +5, so next is 25. Remember to avoid this mistake: Looking only at the first item instead of checking the rule across 3 items.",
+    "kn_script": "ನಮೂನೆಗಳು (Patterns) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ನಮೂನೆಗಳು ಆಕೃತಿಗಳು, ಬಣ್ಣಗಳು ಅಥವಾ ಸಂಖ್ಯೆಗಳಲ್ಲಿ ಪುನರಾವರ್ತಿತ ಅಥವಾ ಬೆಳೆಯುವ ನಿಯಮವನ್ನು ಅನುಸರಿಸುತ್ತವೆ. ಉದಾಹರಣೆ: 5, 10, 15, 20, ___ -> ನಿಯಮ +5, ಆದ್ದರಿಂದ ಮುಂದಿನದು 25. ಗಮನಿಸಿ: ಮೊದಲ 3 ಅಂಶಗಳನ್ನು ಗಮನಿಸದೆ ಮುಂದಿನದನ್ನು ಊಹಿಸುವುದು.",
+    "target_en_file": "audio/en/c03_math_ch12_summary.mp3",
+    "target_kn_file": "audio/kn/c03_math_ch12_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_evs_ch01",
+    "class_id": "class_3",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to A Day in the Garden & Green Wealth. Plants have roots, stem, leaves, flowers, and fruits. Trees, shrubs, herbs, and creepers keep Earth green and give us food and oxygen. Key example: Mango is a big tree, rose is a shrub, and tulsi is a herb. Remember to avoid this mistake: Thinking roots only hold the plant without absorbing water.",
+    "kn_script": "ತೋಟದಲ್ಲಿ ಒಂದು ದಿನ ಮತ್ತು ಹಸಿರು ಸಿರಿ (Plants & Trees) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಸಸ್ಯಗಳಿಗೆ ಬೇರು, ಕಾಂಡ, ಎಲೆ, ಹೂವು ಮತ್ತು ಹಣ್ಣುಗಳಿವೆ. ಮರ, ಪೊದೆ, ಸಸಿ ಮತ್ತು ಬಳ್ಳಿಗಳು ನಮಗೆ ಆಹಾರ ಮತ್ತು ಆಮ್ಲಜನಕ ನೀಡುತ್ತವೆ. ಉದಾಹರಣೆ: ಮಾವಿನ ಮರ ದೊಡ್ಡ ಮರ, ಗುಲಾಬಿ ಪೊದೆ, ತುಳಸಿ ಚಿಕ್ಕ ಸಸ್ಯ (ಗಿಡಮೂಲಿಕೆ). ಗಮನಿಸಿ: ಬೇರುಗಳು ಕೇವಲ ಆಧಾರ ನೀಡುತ್ತವೆ, ನೀರು ಹೀರುವುದಿಲ್ಲ ಎಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c03_evs_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c03_evs_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_evs_ch02",
+    "class_id": "class_3",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to Animals, Birds & Insects. Animals live on land, in water, or both. Birds have wings and beaks; insects have 6 legs. Key example: A frog is an amphibian—it can live both on land and in water. Remember to avoid this mistake: Thinking bats or penguins are not animals, or thinking spiders (8 legs) are insects (6 legs).",
+    "kn_script": "ಗೂಬಕ್ಕನ ನ್ಯಾಯ - ಪ್ರಾಣಿ ಮತ್ತು ಪಕ್ಷಿಗಳು (Animals & Birds) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಪ್ರಾಣಿಗಳು ನೆಲದಲ್ಲಿ, ನೀರಿನಲ್ಲಿ ಅಥವಾ ಎರಡರಲ್ಲೂ ವಾಸಿಸುತ್ತವೆ. ಪಕ್ಷಿಗಳಿಗೆ ರೆಕ್ಕೆ ಮತ್ತು ಕೊಕ್ಕು ಇವೆ; ಕೀಟಗಳಿಗೆ 6 ಕಾಲುಗಳಿವೆ. ಉದಾಹರಣೆ: ಕಪ್ಪೆಯು ನೆಲ ಮತ್ತು ನೀರು ಎರಡರಲ್ಲೂ ವಾಸಿಸಬಲ್ಲದು. ಗಮನಿಸಿ: ಕೀಟಗಳಿಗೆ 6 ಕಾಲುಗಳಿರುತ್ತವೆ ಎಂಬುದನ್ನು ಮರೆಯುವುದು.",
+    "target_en_file": "audio/en/c03_evs_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c03_evs_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_evs_ch03",
+    "class_id": "class_3",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to Water Cycle & World of Water. Sun heats water into vapour (evaporation), forms clouds (condensation), and falls as rain. Never waste water! Key example: Wet clothes dry in the sun because water evaporates into the air. Remember to avoid this mistake: Thinking rain comes from empty sky without evaporation.",
+    "kn_script": "ಹನಿ ಹೇಳಿದ ಕಥೆ ಮತ್ತು ನೀರಿನ ಸಂಸಾರ (Water) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಸೂರ್ಯನ ಶಾಖದಿಂದ ನೀರು ಆವಿಯಾಗಿ ಮೋಡವಾಗಿ ಮಳೆಯಾಗಿ ಸುರಿಯುತ್ತದೆ. ನೀರನ್ನು ವ್ಯರ್ಥ ಮಾಡಬಾರದು! ಉದಾಹರಣೆ: ಬಿಸಿಲಿನಲ್ಲಿ ಒದ್ದೆ ಬಟ್ಟೆಗಳು ಒಣಗಲು ನೀರು ಆವಿಯಾಗುವುದೇ ಕಾರಣ. ಗಮನಿಸಿ: ನೀರು ಆವಿಯಾಗದೆ ಮಳೆ ಸುಮ್ಮನೆ ಬರುತ್ತದೆ ಎಂದು ಭಾವಿಸುವುದು.",
+    "target_en_file": "audio/en/c03_evs_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c03_evs_ch03_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_evs_ch04",
+    "class_id": "class_3",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to Food Variety & Kitchen. Food gives us energy, helps us grow, and protects us from diseases. Clean cooking and balanced meals keep us healthy. Key example: Ragi mudde and dal give both energy and protein for growing children. Remember to avoid this mistake: Eating only chips/sweets instead of fresh home-cooked meals.",
+    "kn_script": "ಆಹಾರ ವೈವಿಧ್ಯ ಮತ್ತು ಅಡುಗೆ ಮನೆ (Food & Kitchen) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಆಹಾರವು ನಮಗೆ ಶಕ್ತಿ, ಬೆಳವಣಿಗೆ ಮತ್ತು ರೋಗನಿರೋಧಕ ಶಕ್ತಿ ನೀಡುತ್ತದೆ. ಸ್ವಚ್ಛ ಅಡುಗೆ ಮತ್ತು ಸಮತೋಲಿತ ಆಹಾರ ಆರೋಗ್ಯಕ್ಕೆ ಮುಖ್ಯ. ಉದಾಹರಣೆ: ರಾಗಿ ಮುದ್ದೆ ಮತ್ತು ಬೇಳೆ ಸಾರು ಬೆಳೆಯುವ ಮಕ್ಕಳಿಗೆ ಶಕ್ತಿ ಮತ್ತು ಪ್ರೋಟೀನ್ ನೀಡುತ್ತವೆ. ಗಮನಿಸಿ: ಮನೆಯ ತಾಜಾ ಊಟದ ಬದಲು ಕೇವಲ ಜಂಕ್ ಫುಡ್ ತಿನ್ನುವುದು.",
+    "target_en_file": "audio/en/c03_evs_ch04_summary.mp3",
+    "target_kn_file": "audio/kn/c03_evs_ch04_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_evs_ch05",
+    "class_id": "class_3",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to Houses, Sense Organs, Teeth & Safety. We have 5 sense organs (eyes, ears, nose, tongue, skin). Brush teeth twice daily and follow safety rules at home and on roads. Key example: Cross the road only at the zebra crossing after looking right, left, and right. Remember to avoid this mistake: Touching electrical switches with wet hands.",
+    "kn_script": "ಮನೆ, ಜ್ಞಾನೇಂದ್ರಿಯಗಳು, ಹಲ್ಲು ಮತ್ತು ಸುರಕ್ಷತೆ (Home & Health) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ನಮಗೆ 5 ಜ್ಞಾನೇಂದ್ರಿಯಗಳಿವೆ (ಕಣ್ಣು, ಕಿವಿ, ಮೂಗು, ನಾಲಿಗೆ, ಚರ್ಮ). ದಿನಕ್ಕೆ ಎರಡು ಬಾರಿ ಹಲ್ಲುಜ್ಜಿ ಮತ್ತು ಸುರಕ್ಷತಾ ನಿಯಮ ಪಾಲಿಸಿ. ಉದಾಹರಣೆ: ಬಲ, ಎಡ, ಬಲ ನೋಡಿ ಜೀಬ್ರಾ ಕ್ರಾಸಿಂಗ್‌ನಲ್ಲಿ ಮಾತ್ರ ರಸ್ತೆ ದಾಟಬೇಕು. ಗಮನಿಸಿ: ಒದ್ದೆ ಕೈಗಳಿಂದ ವಿದ್ಯುತ್ ಸ್ವಿಚ್ ಮುಟ್ಟುವುದು.",
+    "target_en_file": "audio/en/c03_evs_ch05_summary.mp3",
+    "target_kn_file": "audio/kn/c03_evs_ch05_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_evs_ch06",
+    "class_id": "class_3",
+    "subject": "Environmental Studies",
+    "audio_status": "pending",
+    "en_script": "Welcome to Community, Transport, Maps & My District. Public facilities (school, hospital, post office, library) help everyone. Maps use North, South, East, West directions and symbols. Key example: If you face the rising Sun (East), West is behind you, North is to your left, and South is to your right. Remember to avoid this mistake: Writing or damaging walls in public libraries or buses.",
+    "kn_script": "ಸಾರಿಗೆ, ನಕ್ಷೆ ಮತ್ತು ನನ್ನ ಜಿಲ್ಲೆ (Community & Maps) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಸಾರ್ವಜನಿಕ ಸೌಲಭ್ಯಗಳು (ಶಾಲೆ, ಆಸ್ಪತ್ರೆ, ಅಂಚೆ ಕಚೇರಿ, ಗ್ರಂಥಾಲಯ) ಎಲ್ಲರಿಗೂ ನೆರವಾಗುತ್ತವೆ. ನಕ್ಷೆಯು ದಿಕ್ಕು ಮತ್ತು ಸಂಕೇತಗಳನ್ನು ಬಳಸುತ್ತದೆ. ಉದಾಹರಣೆ: ಉದಯಿಸುವ ಸೂರ್ಯನ (ಪೂರ್ವ) ಕಡೆ ಮುಖ ಮಾಡಿದರೆ, ಹಿಂದೆ ಪಶ್ಚಿಮ, ಎಡಕ್ಕೆ ಉತ್ತರ ಮತ್ತು ಬಲಕ್ಕೆ ದಕ್ಷಿಣ ಇರುತ್ತದೆ. ಗಮನಿಸಿ: ಸಾರ್ವಜನಿಕ ಗ್ರಂಥಾಲಯ ಅಥವಾ ಬಸ್ಸುಗಳಲ್ಲಿ ಗೋಡೆ/ಪುಸ್ತಕ ಹಾಳುಮಾಡುವುದು.",
+    "target_en_file": "audio/en/c03_evs_ch06_summary.mp3",
+    "target_kn_file": "audio/kn/c03_evs_ch06_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_eng_ch01",
+    "class_id": "class_3",
+    "subject": "English (SL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to Unit 1: Greenwood (Nature & Plants). Learn vocabulary about trees, gardens, birds, and naming words (nouns) from Unit 1. Key example: 'The green tree has sweet fruits.' -> 'tree' and 'fruits' are nouns. Remember to avoid this mistake: Forgetting to add -s when talking about many objects.",
+    "kn_script": "ಘಟಕ 1: ಗ್ರೀನ್‌ವುಡ್ (ಪ್ರಕೃತಿ ಮತ್ತು ಸಸ್ಯಗಳು) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಮರಗಳು, ತೋಟ, ಪಕ್ಷಿಗಳು ಮತ್ತು ನಾಮಪದಗಳ (Nouns) ಇಂಗ್ಲಿಷ್ ಪದಗಳನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: 'The green tree has sweet fruits.' -> 'tree' ಮತ್ತು 'fruits' ನಾಮಪದಗಳು. ಗಮನಿಸಿ: ಹಲವು ವಸ್ತುಗಳ ಬಗ್ಗೆ ಮಾತನಾಡುವಾಗ -s ಸೇರಿಸಲು ಮರೆಯುವುದು.",
+    "target_en_file": "audio/en/c03_eng_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c03_eng_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_eng_ch02",
+    "class_id": "class_3",
+    "subject": "English (SL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to Unit 2: Head, Shoulders, Knees and Toes. Identify body parts in English and match simple action words (verbs) like clap, jump, walk, and see. Key example: 'Clap your hands!' -> 'Clap' is the action word. Remember to avoid this mistake: Confusing 'knees' (silent k) spelling as 'nees'.",
+    "kn_script": "ಘಟಕ 2: ದೇಹದ ಭಾಗಗಳು ಮತ್ತು ಕ್ರಿಯಾಪದಗಳು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ದೇಹದ ಭಾಗಗಳ ಇಂಗ್ಲಿಷ್ ಹೆಸರುಗಳು ಮತ್ತು ಸರಳ ಕ್ರಿಯಾಪದಗಳನ್ನು (clap, jump, walk) ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: 'Clap your hands!' -> 'Clap' ಕ್ರಿಯಾಪದವಾಗಿದೆ. ಗಮನಿಸಿ: 'knees' ಪದದಲ್ಲಿ ಮೊದಲ 'k' ಅನ್ನು ಮರೆಯುವುದು.",
+    "target_en_file": "audio/en/c03_eng_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c03_eng_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_eng_ch03",
+    "class_id": "class_3",
+    "subject": "English (SL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to Unit 3: Celebrations. Read about festivals, greetings, polite words (please, thank you, sorry), and simple describing words. Key example: 'Bright lamps' -> 'Bright' describes the noun 'lamps'. Remember to avoid this mistake: Forgetting capital letters for festival names like Diwali or Eid.",
+    "kn_script": "ಘಟಕ 3: ಹಬ್ಬಗಳು ಮತ್ತು ಸಂಭ್ರಮ (Celebrations) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಹಬ್ಬಗಳು, ಶುಭಾಶಯಗಳು, ವಿನಯದ ಪದಗಳು (Please, Thank you) ಮತ್ತು ವಿಶೇಷಣಗಳನ್ನು ಕಲಿಯಿರಿ. ಉದಾಹರಣೆ: 'Bright lamps' -> 'Bright' ಎಂಬುದು 'lamps' ಅನ್ನು ವಿವರಿಸುತ್ತದೆ. ಗಮನಿಸಿ: ಹಬ್ಬಗಳ ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರವನ್ನು Capital ಬರೆಯಲು ಮರೆಯುವುದು.",
+    "target_en_file": "audio/en/c03_eng_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c03_eng_ch03_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_eng_ch04",
+    "class_id": "class_3",
+    "subject": "English (SL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to Unit 4: Things we Use. Identify everyday classroom and home objects, and practice 'a' vs 'an' and 'this' vs 'that'. Key example: We use 'an umbrella' because umbrella starts with vowel sound 'u'. Remember to avoid this mistake: Using 'a' before 'apple' or 'umbrella'.",
+    "kn_script": "ಘಟಕ 4: ನಾವು ಬಳಸುವ ವಸ್ತುಗಳು (Things we Use) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ದಿನನಿತ್ಯದ ವಸ್ತುಗಳ ಹೆಸರುಗಳು ಮತ್ತು 'a'/'an' ಹಾಗೂ 'this'/'that' ಬಳಕೆಯನ್ನು ಅಭ್ಯಾಸ ಮಾಡಿ. ಉದಾಹರಣೆ: umbrella ಸ್ವರದಿಂದ ಪ್ರಾರಂಭವಾಗುವುದರಿಂದ 'an umbrella' ಬಳಸುತ್ತೇವೆ. ಗಮನಿಸಿ: 'apple' ಅಥವಾ 'umbrella' ಮುಂದೆ 'a' ಬಳಸುವುದು.",
+    "target_en_file": "audio/en/c03_eng_ch04_summary.mp3",
+    "target_kn_file": "audio/kn/c03_eng_ch04_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_eng_ch05",
+    "class_id": "class_3",
+    "subject": "English (SL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to Unit 5: Let's Count. Read and spell English number words (one to twenty) and practice 'How many?' questions. Key example: 'There are twelve birds on the branch.' -> Twelve = 12. Remember to avoid this mistake: Spelling 'eight' as 'eigh' or 'fourteen' without 'u'.",
+    "kn_script": "ಘಟಕ 5: ಎಣಿಸೋಣ ಬನ್ನಿ (Let's Count) ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಇಂಗ್ಲಿಷ್ ಸಂಖ್ಯಾ ಪದಗಳನ್ನು (one ನಿಂದ twenty) ಓದುವುದು, ಬರೆಯುವುದು ಮತ್ತು 'How many?' ಪ್ರಶ್ನೆಗಳನ್ನು ಅಭ್ಯಾಸ ಮಾಡಿ. ಉದಾಹರಣೆ: 'There are twelve birds on the branch.' -> Twelve = 12. ಗಮನಿಸಿ: 'eight' ಮತ್ತು 'fourteen' ಕಾಗುಣಿತದಲ್ಲಿ ತಪ್ಪು ಮಾಡುವುದು.",
+    "target_en_file": "audio/en/c03_eng_ch05_summary.mp3",
+    "target_kn_file": "audio/kn/c03_eng_ch05_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_kan_ch01",
+    "class_id": "class_3",
+    "subject": "Kannada (FL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to ತುತ್ತೂರಿ ಮತ್ತು ನನ್ನ ಕನಸು (Tutturi & Nanna Kanasu). ಜಿ.ಪಿ. ರಾಜರತ್ನಂ ಅವರ 'ತುತ್ತೂರಿ' ಪದ್ಯದ ಆಶಯ, ಸರಳ ಪದಗಳು ಹಾಗೂ 'ನನ್ನ ಕನಸು' ಪಾಠದ ನೀತಿ: ಹಿರಿಯರ ಮಾತು ಕೇಳುವುದು ಮತ್ತು ಉತ್ತಮ ಕನಸು ಕಾಣುವುದು. Key example: 'ಬಣ್ಣದ ತಗಡಿನ ತುತ್ತೂರಿ' ಪದ್ಯದಲ್ಲಿ ಮಗುವಿನ ಸಂತೋಷವನ್ನು ವರ್ಣಿಸಲಾಗಿದೆ. Remember to avoid this mistake: ಕಾಗುಣಿತದಲ್ಲಿ ಒತ್ತಕ್ಷರಗಳನ್ನು (ತುತ್ತೂರಿ, ಕನಸು) ಬಿಡುವುದು.",
+    "kn_script": "ತುತ್ತೂರಿ (ಪದ್ಯ) ಮತ್ತು ನನ್ನ ಕನಸು ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಜಿ.ಪಿ. ರಾಜರತ್ನಂ ಅವರ 'ತುತ್ತೂರಿ' ಪದ್ಯದ ಆಶಯ, ಸರಳ ಪದಗಳು ಹಾಗೂ 'ನನ್ನ ಕನಸು' ಪಾಠದ ನೀತಿ: ಹಿರಿಯರ ಮಾತು ಕೇಳುವುದು ಮತ್ತು ಉತ್ತಮ ಕನಸು ಕಾಣುವುದು. ಉದಾಹರಣೆ: 'Bannada tagadina tutturi' poem describes a child's joy with a colourful toy horn. ಗಮನಿಸಿ: Missing conjunct consonants (ottakshara) in Kannada spelling.",
+    "target_en_file": "audio/en/c03_kan_ch01_summary.mp3",
+    "target_kn_file": "audio/kn/c03_kan_ch01_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_kan_ch02",
+    "class_id": "class_3",
+    "subject": "Kannada (FL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to ಸ್ವಾತಂತ್ರ್ಯ ದಿನಾಚರಣೆ ಮತ್ತು ಈಸೂರ ಸ್ವಗತ. ಆಗಸ್ಟ್ 15 ರ ಸ್ವಾತಂತ್ರ್ಯ ದಿನಾಚರಣೆ, ರಾಷ್ಟ್ರಧ್ವಜದ ಬಣ್ಣಗಳು, ಹಾಗೂ ದೇಶಭಕ್ತಿ ಸಾರುವ ಈಸೂರು ಗ್ರಾಮದ ವೀರ ಕಥೆಯ ಸಾರಾಂಶ. Key example: ರಾಷ್ಟ್ರಧ್ವಜದ ಮಧ್ಯದಲ್ಲಿರುವ ನೀಲಿ ಅಶೋಕ ಚಕ್ರದಲ್ಲಿ 24 ಗೆರೆಗಳಿವೆ. Remember to avoid this mistake: ಧ್ವಜದ ಬಣ್ಣಗಳ ಕ್ರಮವನ್ನು ತಲೆಕೆಳಗಾಗಿ ಹೇಳುವುದು.",
+    "kn_script": "ಸ್ವಾತಂತ್ರ್ಯ ದಿನಾಚರಣೆ, ಕಂದ ಮತ್ತು ಈಸೂರ ಸ್ವಗತ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಆಗಸ್ಟ್ 15 ರ ಸ್ವಾತಂತ್ರ್ಯ ದಿನಾಚರಣೆ, ರಾಷ್ಟ್ರಧ್ವಜದ ಬಣ್ಣಗಳು, ಹಾಗೂ ದೇಶಭಕ್ತಿ ಸಾರುವ ಈಸೂರು ಗ್ರಾಮದ ವೀರ ಕಥೆಯ ಸಾರಾಂಶ. ಉದಾಹರಣೆ: The Ashoka Chakra in the centre of our flag has 24 spokes. ಗಮನಿಸಿ: Mixing up the order of colours in the national flag.",
+    "target_en_file": "audio/en/c03_kan_ch02_summary.mp3",
+    "target_kn_file": "audio/kn/c03_kan_ch02_summary.mp3"
+  },
+  {
+    "chapter_id": "c03_kan_ch03",
+    "class_id": "class_3",
+    "subject": "Kannada (FL)",
+    "audio_status": "pending",
+    "en_script": "Welcome to ಚಿಗುರು, ಪ್ರಾಮಾಣಿಕ ಬಾಲಕ ಮತ್ತು ಸಂಕ್ರಾಂತಿ. ಪ್ರಾಮಾಣಿಕತೆಯ ಮೌಲ್ಯ ('ಪ್ರಾಮಾಣಿಕ ಬಾಲಕ'), ಪ್ರಕೃತಿಯ ಸೊಬಗು ('ಚಿಗುರು') ಮತ್ತು ಸುಗ್ಗಿ ಹಬ್ಬ 'ಸಂಕ್ರಾಂತಿ' (ಎಳ್ಳು-ಬೆಲ್ಲ) ಮಹತ್ವ. Key example: ಸಂಕ್ರಾಂತಿ ಹಬ್ಬದಲ್ಲಿ ಎಳ್ಳು, ಬೆಲ್ಲ, ಕೊಬ್ಬರಿ ಮತ್ತು ಕಬ್ಬು ಹಂಚುತ್ತಾರೆ. Remember to avoid this mistake: ಸಂಕ್ರಾಂತಿ ಮತ್ತು ದೀಪಾವಳಿ ಹಬ್ಬಗಳ ಆಚರಣೆಯನ್ನು ಗೊಂದಲ ಮಾಡಿಕೊಳ್ಳುವುದು.",
+    "kn_script": "ಚಿಗುರು, ಪ್ರಾಮಾಣಿಕ ಬಾಲಕ ಮತ್ತು ಸಂಕ್ರಾಂತಿ ಪಾಠಕ್ಕೆ ಸ್ವಾಗತ. ಪ್ರಾಮಾಣಿಕತೆಯ ಮೌಲ್ಯ ('ಪ್ರಾಮಾಣಿಕ ಬಾಲಕ'), ಪ್ರಕೃತಿಯ ಸೊಬಗು ('ಚಿಗುರು') ಮತ್ತು ಸುಗ್ಗಿ ಹಬ್ಬ 'ಸಂಕ್ರಾಂತಿ' (ಎಳ್ಳು-ಬೆಲ್ಲ) ಮಹತ್ವ. ಉದಾಹರಣೆ: During Sankranti, people share sesame, jaggery, coconut, and sugarcane. ಗಮನಿಸಿ: Confusing Sankranti traditions with Deepavali.",
+    "target_en_file": "audio/en/c03_kan_ch03_summary.mp3",
+    "target_kn_file": "audio/kn/c03_kan_ch03_summary.mp3"
+  }
+]

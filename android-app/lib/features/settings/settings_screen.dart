@@ -215,6 +215,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             '${student.classId.toUpperCase()} • ID: ${student.id.substring(0, 8)}...',
                             style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
                           ),
+                          const SizedBox(height: 2),
+                          Text(
+                            student.classroomCode != null && student.classroomCode!.isNotEmpty
+                                ? 'Classroom: ${student.classroomName ?? student.classroomCode} (${student.classroomCode})'
+                                : 'Not enrolled in a school classroom',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: student.classroomCode != null && student.classroomCode!.isNotEmpty
+                                  ? AppColors.primaryIndigo
+                                  : const Color(0xFFD97706),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -254,7 +267,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ListTile(
                     leading: const Icon(Icons.language_rounded, color: AppColors.primaryIndigo),
                     title: const Text('Learning Language'),
-                    subtitle: Text(student?.preferredLanguage == 'kn' ? 'ಕನ್ನಡ (Kannada)' : 'English'),
+                    subtitle: Text(
+                      student?.preferredLanguage == 'kn'
+                          ? 'ಕನ್ನಡ (Kannada)'
+                          : (student?.preferredLanguage == 'hi' ? 'हिन्दी (Hindi)' : 'English'),
+                    ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _showLanguageSelector(student),
                   ),
@@ -324,6 +341,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               builder: (context, snapshot) {
                 final state = snapshot.data;
                 final pending = state?.pendingCount ?? 0;
+                final localOnly = state?.localOnlyCount ?? 0;
+                final metrics = state?.metrics ?? syncService.lastMetrics;
 
                 return Container(
                   padding: const EdgeInsets.all(16),
@@ -349,7 +368,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Queue contains $pending pending attempt records.',
+                                  'Pending academic: $pending • Local-only exploration: $localOnly',
                                   style: const TextStyle(fontSize: 11, color: AppColors.secondaryText),
                                 ),
                               ],
@@ -357,6 +376,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ],
                       ),
+                      if (metrics != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Last Sync: ${metrics.recordsSynced}/${metrics.recordsAttempted} synced'
+                                '${metrics.recordsFailed > 0 ? ' • ${metrics.recordsFailed} failed' : ''}',
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Payload: ${metrics.jsonPayloadBytes} B • Duration: ${metrics.syncDurationMs} ms • Rate: ${metrics.payloadTransferRateKbps.toStringAsFixed(1)} KB/s',
+                                style: const TextStyle(fontSize: 11, color: AppColors.secondaryText),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       SizedBox(
                         width: double.infinity,
