@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config/app_config.dart';
@@ -176,28 +177,97 @@ class SyncService {
     return 'Unable to complete cloud sync. All learning progress is preserved locally.';
   }
 
-  Future<int> getPendingSyncCount() async {
-    final db = await _dbHelper.database;
-    final res = await db.rawQuery(
-      "SELECT COUNT(*) as count FROM sync_queue WHERE status = 'pending' OR status = 'failed'",
+  /// Resolves the active student ID strictly from the explicit active-student
+  /// session key without falling back to arbitrary local profiles.
+  Future<String?> _resolveExplicitActiveStudentId(Database db) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final activeId = prefs.getString(AppConfig.keyActiveStudentId)?.trim();
+      if (activeId != null && activeId.isNotEmpty) {
+        final rows = await db.query(
+          'students',
+          columns: ['id'],
+          where: 'id = ?',
+          whereArgs: [activeId],
+          limit: 1,
+        );
+        if (rows.isNotEmpty) return activeId;
+      }
+    } catch (_) {
+      // Treat unreadable preferences as unverified for cloud sync
+    }
+    return null;
+  }
+
+  Future<String?> _resolveActiveStudentId(Database db) async {
+    final explicitId = await _resolveExplicitActiveStudentId(db);
+    if (explicitId != null) return explicitId;
+
+    // Local-only fallback when a single legacy profile exists without active_student_id
+    final fallback = await db.query(
+      'students',
+      columns: ['id'],
+      orderBy: 'last_active_at DESC',
+      limit: 2,
     );
-    return Sqflite.firstIntValue(res) ?? 0;
+    if (fallback.length == 1) {
+      return fallback.first['id'] as String?;
+    }
+    return null;
+  }
+
+  static bool doesQueueRowBelongToStudent(
+    Map<String, dynamic> row,
+    String activeStudentId,
+  ) {
+    final entityType = (row['entity_type'] as String?) ?? '';
+    final entityId = (row['entity_id'] as String?) ?? '';
+    try {
+      final raw = row['payload_json'] as String?;
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = json.decode(raw);
+        if (decoded is Map<String, dynamic>) {
+          if (entityType == 'student_profile') {
+            final pid = (decoded['id'] as String?) ?? entityId;
+            return pid == activeStudentId;
+          }
+          final sid = decoded['student_id'] as String?;
+          if (sid != null && sid.isNotEmpty) {
+            return sid == activeStudentId;
+          }
+        }
+      }
+    } catch (_) {
+      // Fall back to entity_id check below for student_profile
+    }
+    return entityType == 'student_profile' && entityId == activeStudentId;
+  }
+
+  Future<int> _countQueueForActiveStudent(List<String> statuses) async {
+    final db = await _dbHelper.database;
+    final activeStudentId = await _resolveActiveStudentId(db);
+    if (activeStudentId == null) return 0;
+
+    final placeholders = List.filled(statuses.length, '?').join(', ');
+    final rows = await db.query(
+      'sync_queue',
+      columns: ['entity_type', 'entity_id', 'payload_json'],
+      where: 'status IN ($placeholders)',
+      whereArgs: statuses,
+    );
+    return rows.where((r) => doesQueueRowBelongToStudent(r, activeStudentId)).length;
+  }
+
+  Future<int> getPendingSyncCount() async {
+    return _countQueueForActiveStudent(const ['pending', 'failed']);
   }
 
   Future<int> getFailedSyncCount() async {
-    final db = await _dbHelper.database;
-    final res = await db.rawQuery(
-      "SELECT COUNT(*) as count FROM sync_queue WHERE status = 'failed'",
-    );
-    return Sqflite.firstIntValue(res) ?? 0;
+    return _countQueueForActiveStudent(const ['failed']);
   }
 
   Future<int> getLocalOnlySyncCount() async {
-    final db = await _dbHelper.database;
-    final res = await db.rawQuery(
-      "SELECT COUNT(*) as count FROM sync_queue WHERE status = 'local_only'",
-    );
-    return Sqflite.firstIntValue(res) ?? 0;
+    return _countQueueForActiveStudent(const ['local_only']);
   }
 
   /// Resolves the authoritative class_id from local SQLite questions -> topics -> subjects.
@@ -240,12 +310,16 @@ class SyncService {
 
     final db = await _dbHelper.database;
     bool activeHasClassroom = false;
-    final stu = await db.query(
-      'students',
-      columns: ['classroom_code', 'classroom_id'],
-      orderBy: 'last_active_at DESC',
-      limit: 1,
-    );
+    final activeStudentId = await _resolveActiveStudentId(db);
+    final stu = activeStudentId == null
+        ? const <Map<String, dynamic>>[]
+        : await db.query(
+            'students',
+            columns: ['classroom_code', 'classroom_id'],
+            where: 'id = ?',
+            whereArgs: [activeStudentId],
+            limit: 1,
+          );
     if (stu.isNotEmpty) {
       final code = stu.first['classroom_code'] as String?;
       final cid = stu.first['classroom_id'] as String?;
@@ -478,17 +552,65 @@ class SyncService {
       bool hasUnenrolledStudent = false;
 
       // =========================================================================
-      // STEP 1: Pre-synchronize enrolled local student profiles
+      // STEP 1: Verify explicit active student & cloud ownership before any upload
       // =========================================================================
-      final localStudents = await db.query('students');
-      _log('Found ${localStudents.length} local student profile(s) in SQLite.');
+      final activeStudentId = await _resolveExplicitActiveStudentId(db);
+      if (activeStudentId == null) {
+        stopwatch.stop();
+        final res = SyncResult(
+          status: SyncStatus.failed,
+          pendingCount: pendingCount,
+          authenticatedOwnerId: authenticatedUser.id,
+          message: 'Active student identity could not be verified. Please sign in again.',
+        );
+        _lastSyncResult = res;
+        return res;
+      }
+
+      final savedOwnerId = await AppConfig.getSavedCloudOwnerId();
+      if (savedOwnerId != null &&
+          savedOwnerId.isNotEmpty &&
+          savedOwnerId != authenticatedUser.id) {
+        stopwatch.stop();
+        final res = SyncResult(
+          status: SyncStatus.failed,
+          pendingCount: pendingCount,
+          authenticatedOwnerId: authenticatedUser.id,
+          message: 'Authenticated session does not match active student owner. Please sign in again.',
+        );
+        _lastSyncResult = res;
+        return res;
+      }
+
+      final localStudents = await db.query(
+        'students',
+        where: 'id = ?',
+        whereArgs: [activeStudentId],
+        limit: 1,
+      );
+      _log('Synchronizing verified active student $activeStudentId (other local profiles isolated).');
 
       final Set<String> verifiedCloudStudentIds = {};
       final Map<String, Map<String, dynamic>> studentById = {
         for (final s in localStudents) (s['id'] as String): s,
       };
+      bool abortedByAccountSwitch = false;
+
+      // Pre-check whether any student_profile queue items are actually pending
+      final pendingProfileQueueRows = await db.query(
+        'sync_queue',
+        columns: ['id', 'entity_id'],
+        where: "entity_type = 'student_profile' AND status IN ('pending', 'failed') AND (entity_id = ? OR payload_json LIKE ?)",
+        whereArgs: [activeStudentId, '%$activeStudentId%'],
+      );
+      final bool hasPendingProfileUpdate = pendingProfileQueueRows.isNotEmpty;
 
       for (var s in localStudents) {
+        if (_supabaseClient!.auth.currentUser?.id != authenticatedUser.id ||
+            await _resolveExplicitActiveStudentId(db) != activeStudentId) {
+          abortedByAccountSwitch = true;
+          break;
+        }
         final studentId = s['id'] as String;
         final classroomCode = (s['classroom_code'] as String?)?.trim() ?? '';
         if (classroomCode.isEmpty) {
@@ -497,50 +619,126 @@ class SyncService {
           continue;
         }
         try {
-          _log('Ensuring profile for student $studentId (${s['name']}) is synced in Supabase...');
-          final profilePayload = {
-            'id': studentId,
-            'owner_id': authenticatedUser.id,
-            'name': s['name'],
-            'class_id': s['class_id'],
-            'preferred_language': s['preferred_language'] ?? 'en',
-            'avatar_id': s['avatar_id'] ?? 'avatar_owl',
-            'classroom_code': classroomCode,
-            'created_at': s['created_at'],
-            'last_active_at': s['last_active_at'] ?? DateTime.now().toIso8601String(),
-          };
-          jsonPayloadBytes += utf8.encode(json.encode(profilePayload)).length;
-          await _supabaseClient!.from('student_profiles').upsert(profilePayload);
-          verifiedCloudStudentIds.add(studentId);
-          _log('Student profile $studentId successfully confirmed in cloud.');
+          // Verify existing cloud profile ownership before any profile write.
+          // Note: maybeSingle() returning null under RLS does NOT prove the profile
+          // does not exist; it may exist under a different owner_id.
+          final existingCloud = await _supabaseClient!
+              .from('student_profiles')
+              .select('id, owner_id')
+              .eq('id', studentId)
+              .maybeSingle();
 
-          // Mark any corresponding student_profile items in sync_queue as synced
-          await db.update(
-            'sync_queue',
-            {
-              'status': 'synced',
-              'last_attempt_at': DateTime.now().toIso8601String(),
-            },
-            where: "entity_type = 'student_profile' AND (entity_id = ? OR payload_json LIKE ?)",
-            whereArgs: [studentId, '%$studentId%'],
-          );
+          if (existingCloud != null) {
+            final cloudOwnerId = existingCloud['owner_id'] as String?;
+            if (cloudOwnerId != null && cloudOwnerId != authenticatedUser.id) {
+              stopwatch.stop();
+              final res = SyncResult(
+                status: SyncStatus.failed,
+                pendingCount: pendingCount,
+                authenticatedOwnerId: authenticatedUser.id,
+                message: 'Cloud profile ownership mismatch. Please sign in with your username and password. Local progress preserved.',
+              );
+              _lastSyncResult = res;
+              return res;
+            }
+
+            // Profile exists in Supabase and ownership is verified.
+            verifiedCloudStudentIds.add(studentId);
+            if (!hasPendingProfileUpdate) {
+              _log('Verified existing cloud profile $studentId (owner: ${authenticatedUser.id}); skipping unnecessary upsert.');
+            } else {
+              _log('Updating mutable profile fields for verified student $studentId...');
+              final updatePayload = {
+                'name': s['name'],
+                'preferred_language': s['preferred_language'] ?? 'en',
+                'avatar_id': s['avatar_id'] ?? 'avatar_owl',
+                'last_active_at': s['last_active_at'] ?? DateTime.now().toIso8601String(),
+              };
+              jsonPayloadBytes += utf8.encode(json.encode(updatePayload)).length;
+              await _supabaseClient!
+                  .from('student_profiles')
+                  .update(updatePayload)
+                  .eq('id', studentId)
+                  .eq('owner_id', authenticatedUser.id);
+              await db.update(
+                'sync_queue',
+                {
+                  'status': 'synced',
+                  'last_attempt_at': DateTime.now().toIso8601String(),
+                },
+                where: "entity_type = 'student_profile' AND (entity_id = ? OR payload_json LIKE ?)",
+                whereArgs: [studentId, '%$studentId%'],
+              );
+            }
+          } else {
+            // Profile was not visible via RLS SELECT: either it does not exist yet
+            // or it exists under a different owner_id. Use INSERT (never UPSERT) so
+            // existing ownership is never overwritten and conflicts are caught cleanly.
+            _log('Profile $studentId not visible to current session; attempting safe insert...');
+            final profilePayload = {
+              'id': studentId,
+              'owner_id': authenticatedUser.id,
+              'name': s['name'],
+              'class_id': s['class_id'],
+              'preferred_language': s['preferred_language'] ?? 'en',
+              'avatar_id': s['avatar_id'] ?? 'avatar_owl',
+              'classroom_code': classroomCode,
+              'created_at': s['created_at'],
+              'last_active_at': s['last_active_at'] ?? DateTime.now().toIso8601String(),
+            };
+            jsonPayloadBytes += utf8.encode(json.encode(profilePayload)).length;
+            await _supabaseClient!.from('student_profiles').insert(profilePayload);
+            verifiedCloudStudentIds.add(studentId);
+            _log('Student profile $studentId successfully created in cloud.');
+
+            await db.update(
+              'sync_queue',
+              {
+                'status': 'synced',
+                'last_attempt_at': DateTime.now().toIso8601String(),
+              },
+              where: "entity_type = 'student_profile' AND (entity_id = ? OR payload_json LIKE ?)",
+              whereArgs: [studentId, '%$studentId%'],
+            );
+          }
+        } on PostgrestException catch (profileError) {
+          _logError('student_profiles.sync ($studentId)', profileError);
+          if (profileError.code == '23505' || profileError.code == '42501') {
+            stopwatch.stop();
+            final res = SyncResult(
+              status: SyncStatus.failed,
+              pendingCount: pendingCount,
+              authenticatedOwnerId: authenticatedUser.id,
+              message:
+                  'This student profile is bound to a different cloud session. Please sign in with your username and password before syncing. Local progress preserved.',
+            );
+            _lastSyncResult = res;
+            return res;
+          }
+          lastServerErrorMessage = _extractPostgrestErrorMessage(profileError);
         } catch (profileError) {
-          _logError('student_profiles.upsert ($studentId)', profileError);
+          _logError('student_profiles.sync ($studentId)', profileError);
           lastServerErrorMessage = _extractPostgrestErrorMessage(profileError);
         }
       }
 
       // =========================================================================
-      // STEP 2: Query queue items (pending or failed)
+      // STEP 2: Query queue items for the active student only (preserve others)
       // =========================================================================
-      final queueItems = await db.query(
+      final allQueueItems = await db.query(
         'sync_queue',
         where: "status = 'pending' OR status = 'failed'",
         orderBy: 'created_at ASC',
-        limit: 100,
       );
+      final queueItems = allQueueItems
+          .where((r) => doesQueueRowBelongToStudent(r, activeStudentId))
+          .take(100)
+          .toList();
 
-      debugPrint('[SyncService] Queue contains ${queueItems.length} items to process.');
+      debugPrint(
+        '[SyncService] Queue contains ${queueItems.length} items for active student $activeStudentId '
+        '(${allQueueItems.length} total pending across all local profiles).',
+      );
 
       if (queueItems.isEmpty) {
         stopwatch.stop();
@@ -579,6 +777,12 @@ class SyncService {
 
       // 1. Process profile items from queue
       for (var row in profileItems) {
+        if (_supabaseClient!.auth.currentUser?.id != authenticatedUser.id ||
+            await _resolveExplicitActiveStudentId(db) != activeStudentId) {
+          abortedByAccountSwitch = true;
+          _log('Sync aborted: authenticated account changed during profile sync.');
+          break;
+        }
         final itemId = row['id'] as String;
         final payloadJson = row['payload_json'] as String;
         final Map<String, dynamic> payload = json.decode(payloadJson);
@@ -591,19 +795,35 @@ class SyncService {
         recordsAttempted++;
 
         try {
-          final profileMap = {
-            'id': studentId,
-            'owner_id': authenticatedUser.id,
-            'name': payload['name'],
-            'class_id': payload['class_id'],
-            'preferred_language': payload['preferred_language'] ?? 'en',
-            'avatar_id': payload['avatar_id'] ?? 'avatar_owl',
-            'classroom_code': classroomCode,
-            'created_at': payload['created_at'],
-            'last_active_at': payload['last_active_at'],
-          };
-          jsonPayloadBytes += utf8.encode(json.encode(profileMap)).length;
-          await _supabaseClient!.from('student_profiles').upsert(profileMap);
+          if (verifiedCloudStudentIds.contains(studentId)) {
+            final updateMap = {
+              'name': payload['name'],
+              'preferred_language': payload['preferred_language'] ?? 'en',
+              'avatar_id': payload['avatar_id'] ?? 'avatar_owl',
+              'last_active_at': payload['last_active_at'] ?? DateTime.now().toIso8601String(),
+            };
+            jsonPayloadBytes += utf8.encode(json.encode(updateMap)).length;
+            await _supabaseClient!
+                .from('student_profiles')
+                .update(updateMap)
+                .eq('id', studentId)
+                .eq('owner_id', authenticatedUser.id);
+          } else {
+            final profileMap = {
+              'id': studentId,
+              'owner_id': authenticatedUser.id,
+              'name': payload['name'],
+              'class_id': payload['class_id'],
+              'preferred_language': payload['preferred_language'] ?? 'en',
+              'avatar_id': payload['avatar_id'] ?? 'avatar_owl',
+              'classroom_code': classroomCode,
+              'created_at': payload['created_at'],
+              'last_active_at': payload['last_active_at'],
+            };
+            jsonPayloadBytes += utf8.encode(json.encode(profileMap)).length;
+            await _supabaseClient!.from('student_profiles').insert(profileMap);
+            verifiedCloudStudentIds.add(studentId);
+          }
 
           await db.update(
             'sync_queue',
@@ -614,7 +834,6 @@ class SyncService {
             where: 'id = ?',
             whereArgs: [itemId],
           );
-          verifiedCloudStudentIds.add(studentId);
           syncedSuccess++;
           debugPrint('[SyncService] Synced profile queue item: $itemId (Student: $studentId)');
         } catch (e) {
@@ -637,6 +856,12 @@ class SyncService {
 
       // 2. Process attempt items with classroom gate, trusted class lookup & ignoreDuplicates: true
       for (var row in attemptItems) {
+        if (_supabaseClient!.auth.currentUser?.id != authenticatedUser.id ||
+            await _resolveExplicitActiveStudentId(db) != activeStudentId) {
+          abortedByAccountSwitch = true;
+          _log('Sync aborted: authenticated account changed during attempt sync.');
+          break;
+        }
         final itemId = row['id'] as String;
         final payloadJson = row['payload_json'] as String;
         final Map<String, dynamic> payload = json.decode(payloadJson);
@@ -673,6 +898,7 @@ class SyncService {
           if (!studentExistsInCloud) {
             debugPrint('[SyncService] Cannot sync attempt $itemId: student_id $studentId is not in Supabase.');
             lastServerErrorMessage = 'Student profile must exist in cloud before uploading quiz attempts.';
+            recordsFailed++;
             final retries = (row['retry_count'] as int) + 1;
             await db.update(
               'sync_queue',
@@ -764,6 +990,12 @@ class SyncService {
 
       // 3. Sync any other remaining items
       for (var row in otherItems) {
+        if (abortedByAccountSwitch ||
+            _supabaseClient!.auth.currentUser?.id != authenticatedUser.id ||
+            await _resolveExplicitActiveStudentId(db) != activeStudentId) {
+          abortedByAccountSwitch = true;
+          break;
+        }
         final itemId = row['id'] as String;
         await db.update(
           'sync_queue',
@@ -795,7 +1027,19 @@ class SyncService {
 
       final remaining = await getPendingSyncCount();
       final localOnly = await getLocalOnlySyncCount();
-      if (remaining == 0) {
+      if (abortedByAccountSwitch) {
+        final res = SyncResult(
+          status: syncedSuccess > 0 ? SyncStatus.partial : SyncStatus.failed,
+          pendingCount: remaining,
+          syncedCount: syncedSuccess,
+          localOnlyCount: localOnly,
+          authenticatedOwnerId: authenticatedUser.id,
+          metrics: metrics,
+          message: 'Synchronization stopped because the active account changed. Local data safe.',
+        );
+        _lastSyncResult = res;
+        return res;
+      } else if (remaining == 0) {
         final res = SyncResult(
           status: hasUnenrolledStudent ? SyncStatus.enrollmentRequired : SyncStatus.synced,
           pendingCount: 0,
