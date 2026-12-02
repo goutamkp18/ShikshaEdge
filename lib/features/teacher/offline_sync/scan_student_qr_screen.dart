@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:shiksha_edge/core/connectivity/connectivity_service.dart';
 import 'package:shiksha_edge/core/theme/app_theme.dart';
 import 'package:shiksha_edge/models/qr_sync_payload.dart';
 import 'package:shiksha_edge/repositories/auth_repository.dart';
@@ -116,12 +117,35 @@ class _ScanStudentQrScreenState extends ConsumerState<ScanStudentQrScreen>
         throw const QrSyncValidationException('Teacher session not found.');
       }
 
-      final summary = await ref
+      var summary = await ref
           .read(qrSyncServiceProvider)
           .importStudentQrEnvelope(
             envelope: progress.completedEnvelope!,
             teacher: profile,
           );
+
+      final isOnline =
+          await ref.read(connectivityProvider.notifier).refreshStatus();
+      if (isOnline && summary.awaitingSyncCount > 0) {
+        final syncRes =
+            await ref.read(teacherRepositoryProvider).syncNow(profile.id);
+        if (!syncRes.hasErrors) {
+          summary = QrImportSummary(
+            historyId: summary.historyId,
+            syncId: summary.syncId,
+            studentId: summary.studentId,
+            studentName: summary.studentName,
+            studentIdentifier: summary.studentIdentifier,
+            classroomId: summary.classroomId,
+            classroomName: summary.classroomName,
+            learningRecordsReceived: summary.learningRecordsReceived,
+            assessmentRecordsReceived: summary.assessmentRecordsReceived,
+            alreadyImportedCount: summary.alreadyImportedCount,
+            invalidRecordsCount: summary.invalidRecordsCount,
+            awaitingSyncCount: 0,
+          );
+        }
+      }
 
       if (mounted) {
         setState(() {

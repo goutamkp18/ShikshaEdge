@@ -60,6 +60,17 @@ class AdminRepository {
     return result;
   }
 
+  Future<void> deleteTeacher(String teacherId) async {
+    final online = await _connectivity.refreshStatus();
+    if (!online) {
+      throw Exception(
+        'An active internet connection is required to delete a teacher.',
+      );
+    }
+    await _remote.adminDeleteTeacher(teacherId);
+    await _localDb.deleteProfileById(teacherId);
+  }
+
   Future<ApprovalEmailResult> retryApprovalEmail(String teacherId) async {
     final online = await _connectivity.refreshStatus();
     if (!online) {

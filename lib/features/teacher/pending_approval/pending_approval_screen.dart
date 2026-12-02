@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shiksha_edge/core/theme/app_theme.dart';
+import 'package:shiksha_edge/models/auth_session_state.dart';
 import 'package:shiksha_edge/repositories/auth_repository.dart';
 
 class PendingApprovalScreen extends ConsumerStatefulWidget {
@@ -13,20 +17,53 @@ class PendingApprovalScreen extends ConsumerStatefulWidget {
 
 class _PendingApprovalScreenState extends ConsumerState<PendingApprovalScreen> {
   bool _checking = false;
+  Timer? _pollTimer;
 
-  Future<void> _checkStatus() async {
-    setState(() => _checking = true);
+  @override
+  void initState() {
+    super.initState();
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 6),
+      (_) => _checkStatus(silent: true),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _checkStatus({bool silent = false}) async {
+    if (_checking) return;
+    if (!silent) {
+      setState(() => _checking = true);
+    }
     try {
       final msg = await ref
           .read(authControllerProvider.notifier)
           .checkPendingApprovalStatus();
-      if (mounted && msg != null) {
+      if (!mounted) return;
+
+      final dest = ref.read(authControllerProvider).destination;
+      if (dest == UserDestination.welcome) {
+        _pollTimer?.cancel();
+        if (msg != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(msg)),
+          );
+        }
+        context.go('/teacher-login');
+        return;
+      }
+
+      if (!silent && msg != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(msg)),
         );
       }
     } finally {
-      if (mounted) setState(() => _checking = false);
+      if (mounted && !silent) setState(() => _checking = false);
     }
   }
 
@@ -42,8 +79,10 @@ class _PendingApprovalScreenState extends ConsumerState<PendingApprovalScreen> {
           IconButton(
             tooltip: 'Sign Out',
             icon: const Icon(Icons.logout_rounded),
-            onPressed: () =>
-                ref.read(authControllerProvider.notifier).signOut(),
+            onPressed: () async {
+              await ref.read(authControllerProvider.notifier).signOut();
+              if (context.mounted) context.go('/teacher-login');
+            },
           ),
         ],
       ),
@@ -83,7 +122,7 @@ class _PendingApprovalScreenState extends ConsumerState<PendingApprovalScreen> {
               ),
               const SizedBox(height: 14),
               const Text(
-                'Once approved by the administrator, tap "Check Approval Status" below or sign in to access the Teacher Dashboard.',
+                'Once approved by the administrator, you will be redirected to Sign In automatically or you can tap "Check Approval Status" below.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13.5,
@@ -93,7 +132,7 @@ class _PendingApprovalScreenState extends ConsumerState<PendingApprovalScreen> {
               ),
               const SizedBox(height: 28),
               FilledButton.icon(
-                onPressed: _checking ? null : _checkStatus,
+                onPressed: _checking ? null : () => _checkStatus(),
                 icon: _checking
                     ? const SizedBox(
                         width: 18,
@@ -110,8 +149,10 @@ class _PendingApprovalScreenState extends ConsumerState<PendingApprovalScreen> {
               ),
               const SizedBox(height: 12),
               OutlinedButton(
-                onPressed: () =>
-                    ref.read(authControllerProvider.notifier).signOut(),
+                onPressed: () async {
+                  await ref.read(authControllerProvider.notifier).signOut();
+                  if (context.mounted) context.go('/teacher-login');
+                },
                 child: const Text('Back to Sign In'),
               ),
             ],

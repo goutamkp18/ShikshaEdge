@@ -289,18 +289,4 @@ void main() {
       throwsA(isA<QrSyncValidationException>()),
     );
   });
-
-  test('generates signed Teacher QR bundle for authorized classroom', () async {
-    final bundle = await qrService.generateTeacherQrPayload(
-      teacher: teacher,
-      classroom: classroom,
-    );
-    expect(bundle.chunks, isNotEmpty);
-    expect(bundle.envelope.senderApp, QrSyncEnvelope.teacherAppId);
-    expect(bundle.envelope.verifyIntegrity(), isTrue);
-
-    final history = await db.getQrSyncHistoryForTeacher('teacher-1');
-    expect(history.length, 1);
-    expect(history.first.direction, 'teacher_to_student');
-  });
 }

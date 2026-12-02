@@ -6,7 +6,7 @@
 class AppConfig {
   AppConfig._();
 
-  static const String appName = 'ShikshaEdge';
+  static const String appName = 'SikshaEdge-Teacher';
   static const String appTagline = 'Offline-First Teacher & Admin Portal';
 
   static const String supabaseUrl = String.fromEnvironment(

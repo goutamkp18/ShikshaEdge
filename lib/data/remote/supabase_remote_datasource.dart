@@ -208,6 +208,23 @@ class SupabaseRemoteDatasource {
     return TeacherProfile.fromJson(res as Map<String, dynamic>);
   }
 
+  Future<void> adminDeleteTeacher(String teacherId) async {
+    final res = await _client.functions.invoke(
+      'admin-delete-teacher',
+      body: {'teacherId': teacherId},
+    );
+    final data = res.data;
+    if (res.status >= 400) {
+      final message = (data is Map && data['error'] is String)
+          ? data['error'] as String
+          : 'Failed to delete teacher (HTTP ${res.status}).';
+      throw Exception(message);
+    }
+    if (data is Map && data['error'] is String) {
+      throw Exception(data['error'] as String);
+    }
+  }
+
   Future<Map<String, dynamic>?> fetchEmailLogForTeacher(String teacherId) async {
     try {
       return await _client

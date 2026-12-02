@@ -2,25 +2,11 @@ import 'dart:convert';
 
 import 'package:shiksha_edge/core/local_database/local_database.dart';
 import 'package:shiksha_edge/core/synchronization/sync_engine.dart';
-import 'package:shiksha_edge/models/classroom.dart';
-import 'package:shiksha_edge/models/classroom_join_request.dart';
 import 'package:shiksha_edge/models/qr_sync_payload.dart';
 import 'package:shiksha_edge/models/student_progress.dart';
 import 'package:shiksha_edge/models/sync_operation.dart';
 import 'package:shiksha_edge/models/teacher_profile.dart';
 import 'package:uuid/uuid.dart';
-
-class TeacherQrBundle {
-  const TeacherQrBundle({
-    required this.envelope,
-    required this.chunks,
-    required this.classroom,
-  });
-
-  final QrSyncEnvelope envelope;
-  final List<QrChunkPacket> chunks;
-  final Classroom classroom;
-}
 
 class QrSyncService {
   QrSyncService({
@@ -252,11 +238,19 @@ class QrSyncService {
           'id': recordId,
           'student_id': studentId,
           'classroom_id': classroomId,
-          'question_id': map['question_id']?.toString(),
+          'question_id': (map['question_id']?.toString().trim().isNotEmpty == true)
+              ? map['question_id'].toString().trim()
+              : 'qr_$recordId',
           'topic_id': map['topic_id']?.toString(),
           'skill_id': map['skill_id']?.toString(),
+          'selected_option_id': map['selected_option_id']?.toString(),
           'is_correct': isCorrect,
+          'difficulty': map['difficulty']?.toString(),
+          'mastery_before': (map['mastery_before'] as num?)?.toDouble(),
           'mastery_after': (map['mastery_after'] as num?)?.toDouble(),
+          'content_class_id': map['content_class_id']?.toString(),
+          'answered_at': attemptedAt.toIso8601String(),
+          'created_at': createdAt.toIso8601String(),
           'attempted_at': attemptedAt.toIso8601String(),
         });
         assessmentsImported++;
@@ -410,97 +404,6 @@ class QrSyncService {
       );
       rethrow;
     }
-  }
-
-  Future<TeacherQrBundle> generateTeacherQrPayload({
-    required TeacherProfile teacher,
-    required Classroom classroom,
-  }) async {
-    if (classroom.teacherId != teacher.id) {
-      throw const QrSyncValidationException(
-        'Unauthorized: cannot generate QR for a classroom you do not own.',
-      );
-    }
-
-    final now = DateTime.now().toUtc();
-    final syncId = _uuid.v4();
-    final joinRequests = await _localDb.getJoinRequestsForTeacher(
-      teacher.id,
-      classroomId: classroom.id,
-    );
-
-    final decisions = joinRequests
-        .where((r) =>
-            r.status == JoinRequestStatus.approved ||
-            r.status == JoinRequestStatus.rejected)
-        .map((r) => {
-              'operation_id': r.pendingOperationId ?? r.requestId,
-              'record_id': r.requestId,
-              'request_id': r.requestId,
-              'student_id': r.studentId,
-              'status': r.status.value,
-              'reviewed_at': (r.reviewedAt ?? now).toIso8601String(),
-              if (r.rejectionReason != null)
-                'rejection_reason': r.rejectionReason,
-            })
-        .toList();
-
-    final envelope = QrSyncEnvelope.signed(
-      syncId: syncId,
-      senderApp: QrSyncEnvelope.teacherAppId,
-      senderId: teacher.id,
-      audience: 'student',
-      schoolId: classroom.schoolId ?? teacher.schoolId,
-      schoolName: classroom.schoolName ?? teacher.schoolName,
-      classroomId: classroom.id,
-      createdAt: now,
-      expiresAt: now.add(const Duration(days: 7)),
-      dataType: QrSyncDataType.teacherClassroomSync,
-      records: {
-        'classroom': {
-          'operation_id': _uuid.v4(),
-          'record_id': classroom.id,
-          'classroom_id': classroom.id,
-          'name': classroom.name,
-          'subject': classroom.subject,
-          'grade': classroom.grade,
-          'class_id': classroom.classId,
-          'section': classroom.section,
-          'classroom_code': classroom.classroomCode,
-          'is_active': classroom.isActive,
-          'school_id': classroom.schoolId ?? teacher.schoolId,
-          'school_name': classroom.schoolName ?? teacher.schoolName,
-          'teacher_id': teacher.id,
-          'teacher_name': classroom.teacherName ?? teacher.fullName,
-          'updated_at': classroom.updatedAt.toUtc().toIso8601String(),
-        },
-        'join_decisions': decisions,
-      },
-    );
-
-    final chunks = QrChunker.splitEnvelope(envelope);
-
-    await _localDb.insertQrSyncHistory(
-      QrSyncHistoryItem(
-        id: _uuid.v4(),
-        syncId: syncId,
-        teacherId: teacher.id,
-        direction: 'teacher_to_student',
-        counterpartyId: classroom.id,
-        counterpartyName: classroom.name,
-        classroomId: classroom.id,
-        dataType: QrSyncDataType.teacherClassroomSync.value,
-        learningRecordsCount: 1 + decisions.length,
-        status: QrSyncTransferStatus.imported,
-        createdAt: now,
-      ),
-    );
-
-    return TeacherQrBundle(
-      envelope: envelope,
-      chunks: chunks,
-      classroom: classroom,
-    );
   }
 
   bool _schoolsCompatible({

@@ -427,6 +427,11 @@ class LocalDatabase {
     return TeacherProfile.fromJson(rows.first);
   }
 
+  Future<void> deleteProfileById(String id) async {
+    final db = await database;
+    await db.delete('cached_profiles', where: 'id = ?', whereArgs: [id]);
+  }
+
   Future<List<TeacherProfile>> getAllTeacherProfiles() async {
     final db = await database;
     final rows = await db.query(

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:shiksha_edge/core/connectivity/connectivity_service.dart';
 import 'package:shiksha_edge/core/theme/app_theme.dart';
-import 'package:shiksha_edge/features/teacher/offline_sync/generate_teacher_qr_screen.dart';
 import 'package:shiksha_edge/features/teacher/offline_sync/scan_student_qr_screen.dart';
 import 'package:shiksha_edge/models/qr_sync_payload.dart';
 import 'package:shiksha_edge/repositories/auth_repository.dart';
@@ -69,13 +68,6 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
     await _load();
   }
 
-  Future<void> _openGenerateTeacherQr() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const GenerateTeacherQrScreen()),
-    );
-    await _load();
-  }
-
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
@@ -108,24 +100,13 @@ class _OfflineSyncScreenState extends ConsumerState<OfflineSyncScreen> {
               onSyncTap: _syncNow,
             ),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: _openScanStudentQr,
-                    icon: const Icon(Icons.qr_code_scanner_rounded),
-                    label: const Text('Scan Student QR'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _openGenerateTeacherQr,
-                    icon: const Icon(Icons.qr_code_2_rounded),
-                    label: const Text('Generate Teacher QR'),
-                  ),
-                ),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _openScanStudentQr,
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                label: const Text('Scan Student QR'),
+              ),
             ),
             const SizedBox(height: 16),
             if (_loading)

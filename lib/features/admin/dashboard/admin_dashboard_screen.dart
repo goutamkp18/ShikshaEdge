@@ -164,6 +164,46 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     }
   }
 
+  Future<void> _deleteTeacher(TeacherProfile teacher) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Teacher'),
+        content: Text(
+          'Permanently delete ${teacher.fullName} (${teacher.email})?\n\nThis removes their profile, auth account, and owned classrooms so the email can be re-registered if needed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.errorRed),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(adminRepositoryProvider).deleteTeacher(teacher.id);
+      await _loadData(forceRefresh: true);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${teacher.fullName} deleted.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    }
+  }
+
   void _showTeacherDetails(TeacherProfile teacher) {
     final isOnline = ref.read(connectivityProvider).isOnline;
     showModalBottomSheet<void>(
@@ -274,6 +314,21 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 label: const Text('Reject Request'),
               ),
             ],
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: isOnline
+                  ? () {
+                      Navigator.pop(ctx);
+                      _deleteTeacher(teacher);
+                    }
+                  : null,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.errorRed,
+                side: const BorderSide(color: AppTheme.errorRed),
+              ),
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: const Text('Delete Teacher'),
+            ),
           ],
         ),
       ),
@@ -555,7 +610,20 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ),
             ],
           ),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Delete Teacher',
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppTheme.errorRed,
+                ),
+                onPressed: () => _deleteTeacher(teacher),
+              ),
+              const Icon(Icons.chevron_right_rounded),
+            ],
+          ),
         ),
       ),
     );

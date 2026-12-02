@@ -40,18 +40,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       };
 
       if (!auth.isAuthenticated) {
-        if (auth.destination == UserDestination.pendingApproval &&
-            loc != '/pending-approval') {
-          return '/pending-approval';
+        if (auth.destination == UserDestination.pendingApproval) {
+          return loc == '/pending-approval' ? null : '/pending-approval';
         }
-        if (auth.destination == UserDestination.rejected &&
-            loc != '/rejected') {
-          return '/rejected';
+        if (auth.destination == UserDestination.rejected) {
+          return loc == '/rejected' ? null : '/rejected';
         }
-        if (!publicRoutes.contains(loc) &&
-            loc != '/pending-approval' &&
-            loc != '/rejected') {
-          return '/welcome';
+        if (!publicRoutes.contains(loc)) {
+          return '/teacher-login';
         }
         return null;
       }

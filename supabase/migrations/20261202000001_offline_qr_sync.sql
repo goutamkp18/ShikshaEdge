@@ -147,18 +147,45 @@ BEGIN
     END IF;
 
     INSERT INTO public.student_attempts (
-      id, classroom_id, student_id, topic, score, is_correct, attempted_at, synced_at
+      id,
+      classroom_id,
+      student_id,
+      question_id,
+      topic_id,
+      skill_id,
+      selected_option_id,
+      is_correct,
+      difficulty,
+      mastery_before,
+      mastery_after,
+      content_class_id,
+      answered_at,
+      created_at,
+      topic,
+      score,
+      attempted_at,
+      synced_at
     )
     VALUES (
       (v_item->>'id')::uuid,
       p_classroom_id,
       p_student_id,
-      COALESCE(v_item->>'topic_id', v_item->>'skill_id', 'General'),
+      COALESCE(NULLIF(TRIM(v_item->>'question_id'), ''), 'qr_' || (v_item->>'id')),
+      NULLIF(TRIM(v_item->>'topic_id'), ''),
+      NULLIF(TRIM(v_item->>'skill_id'), ''),
+      NULLIF(TRIM(v_item->>'selected_option_id'), ''),
+      COALESCE((v_item->>'is_correct')::boolean, false),
+      NULLIF(TRIM(v_item->>'difficulty'), ''),
+      (v_item->>'mastery_before')::double precision,
+      (v_item->>'mastery_after')::double precision,
+      NULLIF(TRIM(v_item->>'content_class_id'), ''),
+      COALESCE(NULLIF(v_item->>'answered_at', '')::timestamptz, NULLIF(v_item->>'attempted_at', '')::timestamptz, now()),
+      COALESCE(NULLIF(v_item->>'created_at', '')::timestamptz, NULLIF(v_item->>'attempted_at', '')::timestamptz, now()),
+      COALESCE(NULLIF(TRIM(v_item->>'topic_id'), ''), NULLIF(TRIM(v_item->>'skill_id'), ''), 'General'),
       CASE WHEN (v_item->>'mastery_after') IS NOT NULL
            THEN ((v_item->>'mastery_after')::double precision * 100.0)
            ELSE NULL END,
-      COALESCE((v_item->>'is_correct')::boolean, false),
-      COALESCE(NULLIF(v_item->>'attempted_at', '')::timestamptz, now()),
+      COALESCE(NULLIF(v_item->>'attempted_at', '')::timestamptz, NULLIF(v_item->>'answered_at', '')::timestamptz, now()),
       now()
     )
     ON CONFLICT (id) DO NOTHING;
@@ -174,15 +201,10 @@ BEGIN
     v_inserted_assessments := v_inserted_assessments + 1;
   END LOOP;
 
-  -- 3. Update student overall mastery if provided
-  SELECT AVG((m->>'mastery_probability')::double precision)
-    INTO v_avg_mastery
-    FROM jsonb_array_elements(COALESCE(p_topic_mastery, '[]'::jsonb)) m;
-
-  IF v_avg_mastery IS NOT NULL THEN
+  -- 3. Update student last_active_at / updated_at
+  IF v_inserted_learning > 0 OR v_inserted_assessments > 0 THEN
     UPDATE public.student_profiles
-       SET overall_mastery = v_avg_mastery,
-           last_active_at = GREATEST(COALESCE(last_active_at, now()), now()),
+       SET last_active_at = GREATEST(COALESCE(last_active_at, now()), now()),
            updated_at = now()
      WHERE id = p_student_id;
   END IF;

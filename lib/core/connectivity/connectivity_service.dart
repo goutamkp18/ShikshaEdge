@@ -109,14 +109,21 @@ class ConnectivityNotifier extends StateNotifier<ConnectivityState> {
   /// Verifies real internet/Supabase reachability rather than trusting Wi-Fi/mobile alone.
   Future<bool> probeSupabaseReachability() async {
     try {
-      final uri = Uri.parse('${AppConfig.supabaseUrl}/rest/v1/');
+      final uri = Uri.parse('${AppConfig.supabaseUrl}/auth/v1/health');
       final response = await http
-          .head(
+          .get(
             uri,
             headers: {'apikey': AppConfig.supabaseAnonKey},
           )
           .timeout(AppConstants.networkProbeTimeout);
-      return response.statusCode < 500;
+      if (response.statusCode < 500) return true;
+    } catch (_) {}
+
+    try {
+      final fallback = await http
+          .head(Uri.parse('${AppConfig.supabaseUrl}/rest/v1/'))
+          .timeout(AppConstants.networkProbeTimeout);
+      return fallback.statusCode < 500;
     } catch (_) {
       return false;
     }

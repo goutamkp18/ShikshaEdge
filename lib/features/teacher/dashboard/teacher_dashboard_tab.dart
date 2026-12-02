@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shiksha_edge/core/analytics/classroom_analytics.dart';
+import 'package:shiksha_edge/core/connectivity/connectivity_service.dart';
 import 'package:shiksha_edge/core/theme/app_theme.dart';
 import 'package:shiksha_edge/features/teacher/classrooms/classroom_detail_screen.dart';
 import 'package:shiksha_edge/features/teacher/students/student_detail_screen.dart';
@@ -89,6 +90,12 @@ class _TeacherDashboardTabState extends ConsumerState<TeacherDashboardTab> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<ConnectivityState>(connectivityProvider, (prev, next) {
+      if (prev?.isSyncing == true && !next.isSyncing && mounted) {
+        _loadLocalDashboard();
+      }
+    });
+
     final authState = ref.watch(authControllerProvider);
     final profile = authState.profile!;
     final analytics = _analytics;
